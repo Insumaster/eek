@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14211a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>Pixel Transport Company</title>
+<style>
+@font-face{font-family:Barlow;src:url(fonts/BarlowSemiCondensed-Medium.ttf);font-weight:500}
+@font-face{font-family:Barlow;src:url(fonts/BarlowSemiCondensed-Bold.ttf);font-weight:700}
+@font-face{font-family:Pixelify;src:url(fonts/PixelifySans.ttf)}
+:root{--bg:#14211a;--panel:#1f3327;--panel-l:#2b4a36;--border:#0a120d;--accent:#f2c14e;--text:#e8f0e0;--muted:#93ab96;--good:#6fcf6f;--bad:#e05a4f;--hi:#4a7a52;--gold:#8a6a1c;--press:#85692b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:Barlow,system-ui,sans-serif;font-weight:500;color:var(--text);user-select:none;-webkit-user-select:none;font-size:16px}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;font-weight:700;color:var(--text);background:var(--panel-l);border:2px solid var(--border);border-bottom-width:5px;border-radius:0;padding:6px 10px;cursor:pointer;min-height:40px}
+button:active{background:var(--press);border-bottom-width:2px;margin-top:3px}
+button.gold{background:var(--gold)}
+button.on{background:var(--hi)}
+button:disabled{background:var(--panel);color:var(--muted)}
+.pos{color:var(--good)}.neg{color:var(--bad)}.acc{color:var(--accent)}.mut{color:var(--muted)}
+/* in-game HUD */
+#top{position:fixed;top:0;left:0;right:0;display:flex;gap:4px;align-items:center;padding:5px 6px;padding-top:calc(5px + env(safe-area-inset-top));background:var(--bg);border-bottom:2px solid var(--border);z-index:5;font-size:15px}
+#top button{min-height:38px;padding:4px 8px}
+#money{min-width:92px;text-align:left;white-space:nowrap;color:var(--accent)}
+#money.neg{color:var(--bad)}
+#islandBtn,#vehBtn{font-size:18px;padding:4px 7px !important}
+#date{flex:1;text-align:center;white-space:nowrap;font-weight:700}
+#speeds{display:flex;gap:2px}
+#speeds button{padding:4px 10px;font-size:13px;min-width:74px;display:flex;align-items:center;justify-content:center;gap:5px}
+#speeds button b{font-size:15px}#speeds button small{font-size:11px;opacity:.9}
+#speeds button.paused{background:#7a5a1a;border-color:#f2c230}
+#tools{position:fixed;left:0;right:0;bottom:0;display:flex;gap:3px;padding:5px max(14px, env(safe-area-inset-right)) max(18px, calc(6px + env(safe-area-inset-bottom))) max(14px, env(safe-area-inset-left));background:var(--bg);border-top:2px solid var(--border);z-index:5;overflow-x:auto}
+#tools button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;padding:3px 1px;font-size:12px;line-height:1.1;white-space:nowrap}
+#subtools{position:fixed;left:0;right:0;bottom:var(--tools-h, 80px);display:flex;gap:4px;padding:6px max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left));background:var(--panel);border-top:3px solid var(--accent);z-index:5}
+#subtools.hide{display:none}
+@media (max-width:640px){#subtools.many{flex-wrap:wrap;row-gap:4px}#subtools.many button{flex:1 0 calc(100% / 6 - 4px)}}
+#subtools button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;padding:3px 2px;font-size:12px;line-height:1.1;white-space:nowrap}
+#subtools button b{font-size:19px;font-weight:400;line-height:1.25}
+#tools button b{font-size:19px;font-weight:400;line-height:1.25}
+#panel{position:fixed;left:0;right:0;bottom:var(--ui-h, 80px);max-height:50vh;overflow-y:auto;background:var(--panel);border-top:3px solid var(--accent);padding:10px 12px 14px;z-index:6;transform:translateY(calc(100% + 90px));transition:transform .18s,visibility .18s;visibility:hidden;font-size:15px}
+#panel.open{transform:none;visibility:visible}
+#panel h3{margin:0 44px 8px 0;font-size:20px;color:var(--accent)}
+#panel .x{position:absolute;right:8px;top:6px;padding:2px 12px}
+#panel .row{margin:5px 0;line-height:1.35}
+#panel .big{display:block;width:100%;margin-top:10px;padding:10px;background:var(--gold)}
+#panel .chip{padding:4px 9px;margin:2px 2px;font-size:14px}
+#panel .grid{display:flex;flex-wrap:wrap;gap:4px}
+#panel .muted{color:var(--muted);font-size:13px}
+#panel .list button{display:flex;width:100%;justify-content:space-between;margin:3px 0;text-align:left}
+#pgList{font-size:15px}#pgList h3{margin:4px 0 8px;font-size:20px;color:var(--accent)}#pgList .row{margin:5px 0;line-height:1.35}#pgList .big{display:block;width:100%;margin-top:10px;padding:10px;background:var(--gold)}
+#pgList .chip{padding:6px 10px;margin:2px 2px;font-size:14px}#pgList .grid{display:flex;flex-wrap:wrap;gap:4px}#pgList .muted{color:var(--muted);font-size:13px}#pgList .box{margin-bottom:8px}
+#banner{position:fixed;top:calc(54px + env(safe-area-inset-top));left:8px;right:8px;display:none;gap:8px;align-items:center;background:var(--panel);border:3px solid var(--accent);padding:8px 10px;z-index:7;font-size:15px}
+#banner span{flex:1}
+#toast{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--panel);border:2px solid var(--accent);padding:8px 14px;z-index:40;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+/* full screens (start page, help, new game) */
+.screen{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:12px max(16px, env(safe-area-inset-right)) max(20px, calc(12px + env(safe-area-inset-bottom))) max(16px, env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top));gap:6px;overflow:hidden}
+.screen.hide{display:none}
+#newgame{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#newgame>*{flex-shrink:0}
+.pix{font-family:Pixelify,monospace;text-align:center;line-height:1;margin:0;font-weight:400}
+.center{text-align:center}
+.box{background:var(--panel);border:2px solid var(--border);padding:8px 10px}
+.spacer{flex:1}
+#title canvas{display:block;margin:4px auto 0;image-rendering:pixelated}
+#title #logoArt2{margin:8px auto 2px}
+#slots{display:flex;flex-direction:column;gap:6px}
+.slot{display:flex;align-items:center;gap:8px;padding:4px 8px}
+.slot .info{flex:1;min-width:0}
+.slot .info b,.slot .info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .info b{font-size:15px}
+.slot .info span{font-size:13px;color:var(--muted)}
+.bar{display:flex;gap:6px}
+.bar button{min-height:42px}
+.head{display:flex;gap:8px;align-items:center}
+.head h2{margin:0;font-size:24px;color:var(--accent);flex:1}
+.head button{min-width:48px}
+.tabs{display:flex;gap:0}
+.tabs button{flex:1;font-size:14px;padding:6px 2px}
+.scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-bottom:6px}
+.scroll .box h4{margin:0 0 4px;color:var(--accent);font-size:16px}
+.scroll .box h4.big{font-size:20px}
+.scroll .box p{margin:0;line-height:1.35;font-size:14px;white-space:pre-line}
+.sec{display:flex;align-items:center;gap:10px;text-align:left;min-height:46px}
+.sec .ic{font-size:22px;width:28px;text-align:center}
+.sec .t{flex:1;font-size:17px}
+.sec .ar{color:var(--accent);font-size:20px;width:20px}
+.step{display:flex;gap:8px;font-size:14px;line-height:1.35}
+.step b{color:var(--accent);min-width:18px}
+.tip{color:var(--good);font-size:13px}
+.fincards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fincards .box{padding:6px 8px}.fincards .mut{font-size:12px}.fincards b{font-size:16px;word-break:break-all}
+.finbar{height:10px;background:var(--border);margin-top:6px}.finbar span{display:block;height:100%;background:var(--accent)}
+.fintab{width:100%;border-collapse:collapse;font-size:14px}.fintab th{color:var(--muted);font-weight:400;font-size:12px;text-align:right}
+.fintab td{padding:3px 0;text-align:right}.fintab td:first-child,.fintab th:first-child{text-align:left}.fintab tr.sum td{border-top:2px solid var(--border);padding-top:5px}
+.finrow{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:14px;min-height:44px;flex-shrink:0;height:auto;padding-top:6px;padding-bottom:6px}
+.finrow small{font-size:11px}
+.vtabs{flex-wrap:wrap;gap:3px}.vtabs button{flex:1 0 calc(25% - 3px);display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 1px}.vtabs b{font-size:18px;font-weight:400}.vtabs small{font-size:10px;white-space:nowrap}
+.finchart{display:flex;gap:3px;height:150px;align-items:stretch}
+.trainpic{overflow-x:auto;padding:4px 0;margin:2px 0;background:linear-gradient(#2a4a32,#1f3327)}.trainpic img{display:block;height:auto;max-width:100%;image-rendering:pixelated;margin:0 auto}
+.badgegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:6px 4px;min-height:128px}
+.badge b{font-size:13px;line-height:1.15}.badge small{font-size:10px;line-height:1.2}.badge.off b{color:var(--muted)}
+.finchart .col{cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.finchart .up,.finchart .dn{flex:1;width:100%;display:flex;justify-content:center}.finchart .up{align-items:flex-end;border-bottom:1px solid var(--muted)}.finchart .dn{align-items:flex-start}
+.finchart i{display:block;width:70%}.finchart i.p{background:var(--good)}.finchart i.n{background:var(--bad)}
+.finchart .now i{opacity:.55}.finchart small{font-size:10px;color:var(--muted)}
+.uphead{display:flex;justify-content:space-between;align-items:baseline}
+.uphead b{color:var(--accent);font-size:18px}
+input.name{font:inherit;font-weight:700;font-size:18px;color:var(--text);background:var(--panel-l);border:2px solid var(--border);padding:10px;width:100%;outline:none}
+input.name:focus{background:var(--hi)}
+/* what's new */
+#whatsnew{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+#whatsnew.hide{display:none}
+#whatsnew .wbox{width:320px;max-width:92vw;background:var(--panel);border:3px solid var(--accent);padding:12px;display:flex;flex-direction:column;gap:8px}
+#whatsnew .wrow{display:flex;gap:6px;font-size:14px;line-height:1.3}
+#whatsnew .wrow b{color:var(--good)}
+#nameBox{position:fixed;inset:0;z-index:37;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+#nameBox.hide{display:none}
+#nameBox .wbox{width:330px;max-width:92vw;background:var(--panel);border:3px solid var(--accent);padding:12px;display:flex;flex-direction:column;gap:8px}
+#nmSug{display:flex;flex-wrap:wrap;gap:6px}
+#nmSug button{min-height:36px;font-size:14px;padding:4px 10px}
+#nameBox .bar{display:flex;gap:6px}
+#nameBox .bar button{flex:1;min-height:44px}
+#confirm{position:fixed;inset:0;z-index:36;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+#confirm.hide{display:none}
+#confirm .wbox{width:320px;max-width:92vw;background:var(--panel);border:3px solid var(--accent);padding:12px;display:flex;flex-direction:column;gap:8px}
+#confirm .wrow{display:flex;gap:6px;font-size:15px;line-height:1.3}
+#confirm .wrow b{color:var(--bad);width:12px}
+#cfNote{font-size:13px;color:var(--muted);line-height:1.35}
+#confirm .bar{display:flex;gap:6px}
+#confirm .bar button{flex:1;min-height:44px}
+#compass{position:relative;width:46px;height:44px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--panel);border:2px solid var(--border);border-bottom-width:4px}
+#undoBtn{position:fixed;left:max(12px, env(safe-area-inset-left));bottom:calc(var(--ui-h, 80px) + 8px);z-index:5;min-height:44px;padding:0 14px;font-weight:bold;background:var(--panel);border:2px solid var(--accent);border-bottom-width:4px}
+#undoBtn.hide{display:none}
+#undoBtn i{font-style:normal;opacity:.6;font-size:12px;margin-left:4px}
+#compass:active{margin-top:0;border-bottom-width:2px}
+#cmpNeedle{position:relative;width:10px;height:28px;transition:transform .3s}
+#cmpNeedle:before{content:'';position:absolute;left:0;top:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:14px solid var(--bad)}
+#cmpNeedle:after{content:'';position:absolute;left:0;top:14px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:14px solid var(--text)}
+#cmpN{position:absolute;left:50%;top:-14px;width:14px;margin-left:-7px;text-align:center;font-family:Pixelify,monospace;font-size:12px;line-height:12px;color:var(--accent);transition:transform .3s}
+#rot{position:fixed;right:max(12px, env(safe-area-inset-right));bottom:calc(var(--ui-h, 80px) + 8px);z-index:5;display:flex;gap:4px}
+#rot button{min-width:46px;min-height:44px;font-size:20px;padding:2px 6px}
+</style>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pixel Transport">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}button,.screen,#panel{touch-action:manipulation}</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="top">
+  <button id="money">€0</button>
+  <button id="vehBtn" title="Your vehicles">📋</button>
+  <button id="islandBtn" title="The island">🗺️</button>
+  <span id="date"></span>
+  <div id="speeds"><button id="speedBtn" title="Tap: faster · hold: pause"><b>▶</b><small>1×</small></button></div>
+  <button id="menuBtn">☰</button>
+</div>
+<div id="banner"><span></span><button id="bannerOk" style="display:none">✓ Done</button><button id="bannerX">Cancel</button></div>
+<div id="panel"></div>
+<div id="subtools" class="hide"></div>
+<div id="tools">
+  <button data-tool="info"><b>🔍</b>Info</button>
+  <button data-menu="rail"><b>🚂</b>Trains</button>
+  <button data-menu="road"><b>🚚</b>Road</button>
+  <button data-menu="ports"><b>⚓</b>Ports</button>
+  <button data-tool="riv"><b>💥</b>Demolish</button>
+</div>
+<div id="toast"></div>
+
+<button id="undoBtn" class="hide" title="Undo the last build">↩️ Undo <i></i></button>
+<div id="rot"><button id="seeBtn" title="See through houses and trees">👻</button><button id="rotR" title="Turn the world right">⟳</button><button id="compass" title="North – tap to turn north up"><div id="cmpNeedle"><span id="cmpN">N</span></div></button></div>
+
+<!-- Start page -->
+<div id="title" class="screen">
+  <canvas id="logoArt"></canvas>
+  <h1 class="pix acc" style="font-size:46px;margin-top:4px">PIXEL</h1>
+  <h1 class="pix" style="font-size:46px">TRANSPORT</h1>
+  <h1 class="pix acc" style="font-size:46px">COMPANY</h1>
+  <canvas id="logoArt2"></canvas>
+  <div class="center mut" style="font-size:14px">Build your transport company &nbsp;|&nbsp; Passengers and Cargo</div>
+  <div class="center acc" style="font-size:13px;font-weight:700">PIXEL GAMES by EEK</div>
+  <div class="spacer"></div>
+  <div id="slots"></div>
+  <div class="bar" style="margin-top:6px"><button id="tHelp" style="min-width:52px">?</button><button id="tExit" style="flex:1">Exit</button></div>
+  <div class="center mut" id="tVer" style="font-size:13px"></div>
+</div>
+
+<!-- Admin: test games -->
+<div id="admin" class="screen hide">
+  <div class="head"><button id="adBack">&lt;</button><h2>Admin – test games</h2></div>
+  <div style="overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+    <div class="box"><div style="font-weight:700;margin-bottom:6px">Start a test game</div>
+      <div class="mut" style="font-size:13px;margin-bottom:8px">Pick the start year. A test game starts with €10,000,000 and no bank loan, and is saved in a slot of its own – your three save slots are not touched.</div>
+      <div id="adYears" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+    </div>
+    <div class="box" id="adCont"></div>
+  </div>
+</div>
+
+<!-- New game -->
+<div id="newgame" class="screen hide">
+  <div class="head"><button id="ngBack">&lt;</button><h2>New game</h2><span class="mut" id="ngStepNo" style="margin-left:auto">1 / 3</span></div>
+  <div id="ngPage1">
+    <div class="box">
+      <div style="font-weight:700;margin-bottom:6px">When do you start?</div>
+      <div class="yearpick"><button id="ngY30">1930</button><button id="ngY50" class="on">1950</button></div>
+      <div class="mut" style="font-size:13px" id="ngYearNote">The vehicles of the 1950s, and everything that comes after.</div>
+    </div>
+    <div class="box">
+      <div style="font-weight:700;margin-bottom:6px">Pick your person – the CEO</div>
+      <div class="facegrid" id="ngFaces"></div>
+    </div>
+  </div>
+  <div id="ngPageL" style="display:none">
+    <div class="box">
+      <div style="font-weight:700;margin-bottom:6px">🌍 Pick the landscape of your island</div>
+      <div id="ngClims"></div>
+      <div class="box" style="font-size:13px;margin-top:6px" id="ngClimNote"></div>
+    </div>
+  </div>
+  <div id="ngPage2" style="display:none">
+    <div class="box" style="text-align:center">
+      <div style="font-weight:700;margin-bottom:10px">Your portrait in the boardroom</div>
+      <div class="portrait"><img id="ngPortrait" alt=""><div class="plate" id="ngPlate">Your name</div></div>
+      <div style="font-weight:700;margin:12px 0 6px;text-align:left">Your name</div>
+      <input class="name" id="ngCeo" maxlength="24" autocomplete="off" placeholder="Your name">
+    </div>
+  </div>
+  <div id="ngPage3" style="display:none">
+    <div class="box">
+      <div style="font-weight:700;margin-bottom:6px">Pick your logo</div>
+      <div class="logogrid" id="ngLogos"></div>
+    </div>
+    <div class="box">
+      <div style="display:flex;gap:10px;align-items:center"><img id="ngLogoBig" alt="" style="width:64px;height:64px;image-rendering:pixelated"><div style="flex:1">
+        <div style="font-weight:700;margin-bottom:6px">Name your company</div>
+        <input class="name" id="ngName" maxlength="28" autocomplete="off"></div></div>
+      <div class="mut" style="font-size:13px;margin-top:6px">You start with €200,000 in cash and a €100,000 bank loan. A new map is made for every game. Then you place your head office next to a road.</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <button class="gold" id="ngStart" style="min-height:48px">Next →</button>
+</div>
+
+<!-- Help (?) -->
+<div id="help" class="screen hide">
+  <div class="head"><button id="hBack">&lt;</button><h2>Help</h2></div>
+  <div class="tabs" id="hTabs"><button>How to play</button><button>Tips</button><button>Updates</button><button>Privacy</button></div>
+  <div class="scroll" id="hList"></div>
+  <div style="display:flex;gap:8px"><button id="hAbout" style="min-height:44px;flex:1">About us</button><button id="hErr" style="min-height:44px;flex:1">⚠️ Error log</button></div>
+</div>
+
+<!-- 💰 Finances -->
+<div id="fin" class="screen hide">
+  <div class="head"><button id="fBack">&lt;</button><h2>💰 Finances</h2></div>
+  <div class="tabs" id="fTabs"><button>Overview</button><button>History</button></div>
+  <div class="scroll" id="fList"></div>
+</div>
+
+<!-- 🏢 The company, 🗺️ the island: full pages -->
+<div id="pg" class="screen hide">
+  <div class="head"><button id="pgBack">&lt;</button><h2 id="pgTitle"></h2></div>
+  <div class="scroll" id="pgList"></div>
+</div>
+
+<!-- 📋 Your vehicles -->
+<div id="vehs" class="screen hide">
+  <div class="head"><button id="vBack">&lt;</button><h2>📋 Your vehicles</h2></div>
+  <div class="tabs vtabs" id="vTabs"></div>
+  <div class="scroll" id="vList"></div>
+</div>
+
+<!-- Warning before something is removed -->
+<div id="confirm" class="hide"><div class="wbox">
+  <h2 class="pix acc" id="cfTitle" style="font-size:20px"></h2>
+  <div id="cfList"></div>
+  <div id="cfNote"></div>
+  <div id="cfCost" style="font-size:15px"></div>
+  <div class="bar"><button id="cfCancel">Cancel</button><button class="gold" id="cfOk">OK</button></div>
+</div></div>
+
+<!-- Name a new station or stop -->
+<div id="nameBox" class="hide"><div class="wbox">
+  <h2 class="pix acc" id="nmTitle" style="font-size:20px">Name your station</h2>
+  <input class="name" id="nmInput" maxlength="28" autocomplete="off">
+  <div class="muted" style="font-size:13px">Suggestions – tap one or type your own:</div>
+  <div id="nmSug"></div>
+  <div class="bar"><button id="nmMore">🎲 More</button><button class="gold" id="nmOk">OK</button></div>
+</div></div>
+
+<!-- What's new -->
+<div id="whatsnew" class="hide"><div class="wbox">
+  <h2 class="pix acc" style="font-size:22px">WHAT'S NEW</h2>
+  <div class="center mut" id="wnVer" style="font-size:13px"></div>
+  <div id="wnList"></div>
+  <button class="gold" id="wnPlay" style="min-height:44px">Let's play</button>
+  <button id="wnAll">All updates</button>
+</div></div>
+
+<script src="i18n.js"></script>
+<script src="lang-sv.js"></script>
+<script src="lang-de.js"></script>
+<script src="lang-es.js"></script>
+<script src="lang-fr.js"></script>
+<script src="lang-ja.js"></script>
+<script src="lang-zh.js"></script>
+<script src="game.js"></script>
+<script src="rail.js"></script>
+<script src="town.js"></script>
+<script src="locos.js"></script>
+<script src="buscentral.js"></script>
+<script src="tunnel.js"></script>
+<script src="trucks.js"></script>
+<script src="cars.js"></script>
+<script src="buslane.js"></script>
+<script src="industries.js"></script>
+<script src="farms.js"></script>
+<script src="world.js"></script>
+<script src="ports.js"></script>
+<script src="ai.js"></script>
+<script src="fences.js"></script>
+<script src="bigmap.js"></script>
+<script src="pieces.js"></script>
+<script src="signals.js"></script>
+<script src="menus.js"></script>
+<script src="undo.js"></script>
+<script src="logo-art.js"></script>
+<script src="menu.js"></script>
+<script src="finance.js"></script>
+<script src="badges.js"></script>
+<script src="maglev.js"></script>
+<script src="bridges.js"></script>
+<script src="company.js"></script>
+<script src="tram.js"></script>
+<script src="news.js"></script>
+<script src="island.js"></script>
+<script src="rivalrail.js"></script>
+<script src="extras.js"></script>
+<script src="vehinfo.js"></script>
+<script src="lines.js"></script>
+<script src="boats.js"></script>
+<script src="staff.js"></script>
+<script src="offices.js"></script>
+<script src="wagons.js"></script>
+<script src="wagonclass.js"></script>
+<script src="linepics.js"></script>
+<script src="boatyard.js"></script>
+<script src="goods.js"></script>
+<script src="economy.js"></script>
+<script src="climate.js"></script>
+<script src="vcap.js"></script>
+<script src="hubs.js"></script>
+<script src="store.js"></script>
+<script src="playtest.js"></script>
+<script src="web.js"></script>
+</body>
+</html>
