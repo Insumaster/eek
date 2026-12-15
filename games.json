@@ -1,0 +1,16 @@
+{
+  "about": "Released games and apps (1.0 or later, public in the store), shown under More games in every game. Each game builds this file in; nothing is fetched by the games.",
+  "developer": { "android": "https://play.google.com/store/apps/developer?id=Made+by+EEK" },
+  "games": [
+    {
+      "id": "pfm",
+      "name": "Pixel Football Manager",
+      "text": "Build your club in England, Sweden or across Europe, men or women, from the bottom to the top.",
+      "banner": "assets/pfm-feature.png",
+      "icon": "assets/pfm-icon.png",
+      "platforms": ["Android"],
+      "stores": { "android": "https://play.google.com/store/apps/details?id=com.eek.pixelfootballmanager" }
+    }
+  ],
+  "apps": []
+}
