@@ -16,7 +16,7 @@ function stNear(a, b) {
   return false;
 }
 function hubsMake() {
-  const left = G.stations.filter(hubCan), of = new Map();
+  const left = G.stations.concat(G.metro ? G.metro.st : []).filter(hubCan), of = new Map();
   while (left.length) {
     const m = [left.shift()];
     for (let k = 0; k < m.length; k++) for (let j = left.length - 1; j >= 0; j--) if (stNear(m[k], left[j])) m.push(left.splice(j, 1)[0]);
@@ -24,6 +24,10 @@ function hubsMake() {
     for (const v of G.vehicles) {
       if (v.own || !carriesPass(v) || !v.orders.some(o => ids.has(o))) continue;
       for (const o of v.orders) { const s = ids.has(o) ? null : stById(o); if (s) for (const t of s.towns || []) if (!home.has(t)) to.add(t); }
+    }
+    if (G.metro) for (const L of G.metro.ln) { // the metro lines that stop here
+      if (!L.stops.some(o => ids.has(o)) || !G.metro.tr.some(q => q.ln === L.id)) continue;
+      for (const o of L.stops) for (const t of metroSt(o).towns || []) if (!home.has(t)) to.add(t);
     }
     const h = { m, towns: to.size, join: Math.min(HUB_MAX, HUB_STEP * (m.length - 1)), net: Math.min(HUB_TOWN_MAX, HUB_TOWN * Math.max(0, to.size - 1)) };
     h.cap = m.reduce((a, s) => a + cargoCap(s), 0);
@@ -70,7 +74,7 @@ function stBadge(s) {
   const T = h.m.flatMap(stTiles);
   return { n, x: T.reduce((a, i) => a + i % N, 0) / T.length, y: T.reduce((a, i) => a + ((i / N) | 0), 0) / T.length };
 }
-const stIcon = s => s.kind === 'central' ? '🚌' : s.net === 'tram' ? '🚊' : s.net === 'road' ? '🚏' : '🚉';
+const stIcon = s => s.net === 'metro' ? 'Ⓜ️' : s.kind === 'central' ? '🚌' : s.net === 'tram' ? '🚊' : s.net === 'road' ? '🚏' : '🚉';
 function stHubRow(s) {
   const h = stHub(s); if (!h) return '';
   const pct = f => t('+{p}% passengers', { p: Math.round(f * 100) }), k = h.m.length;

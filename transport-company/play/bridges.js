@@ -1,6 +1,6 @@
 'use strict';
 // ===================== 🌉 Bridges for roads and track =====================
-// Road → 🌉 Bridge or Trains → 🔧 Depots & more → 🌉 Bridge: drag from the land on one side of the water to the
+// Road → 🌉 Bridge or Trains → 🔧 Depots → 🌉 Bridge: drag from the land on one side of the water to the
 // land on the other side, in a straight line. You then pick the kind of bridge (the kinds of the year that are
 // long enough). The two land tiles at the ends get ramps up to the deck. Cars, buses, trucks and trains drive
 // up onto it. 💥 Demolish on any tile of a bridge takes the whole bridge away.

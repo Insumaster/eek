@@ -120,7 +120,7 @@ pieceBar.querySelectorAll('button').forEach(b => b.onclick = () => {
 });
 (function pieceStyle() {
   const s = document.createElement('style');
-  s.textContent = `#pieceBar{position:fixed;left:0;right:0;display:flex;gap:3px;padding:4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));background:var(--bg);border-top:2px solid var(--border);z-index:5;justify-content:center}
+  s.textContent = `#pieceBar{position:fixed;left:0;right:0;display:flex;gap:3px;padding:4px 10px 4px 10px;padding:4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));background:var(--bg);border-top:2px solid var(--border);z-index:5;justify-content:center}
   #pieceBar.hide{display:none}#pieceBar button{flex:1 1 0;max-width:62px;display:flex;flex-direction:column;align-items:center;padding:3px 1px;font-size:10px;line-height:1.1}
   #pieceBar img{width:40px;height:24px;image-rendering:pixelated}`;
   document.head.appendChild(s);

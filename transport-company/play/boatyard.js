@@ -165,7 +165,7 @@ function lineDist(L) {
 // A ship that has gone too long without a service sails slower and now and then breaks down. Send it to a boatyard:
 // when it is next at a harbour it sails to the nearest yard, is looked after for a few days and sails back.
 const SVC_YEARS = 4, SVC_DAYS = 5;
-const svcDue = L => L.kind === 'ship' && G.day - (L.svc ?? L.built ?? 0) > SVC_YEARS * 360;
+const svcDue = L => L.kind === 'ship' && G.day - orElse(L.svc, L.built, 0) > SVC_YEARS * 360;
 const svcCost = L => Math.max(2000, Math.round((L.value || 50000) * 0.08 / 100) * 100);
 function startService(L) {
   L.svcWant = false;
@@ -184,7 +184,7 @@ function askService(L) {
 }
 function svcBtn(L) {
   if (L.kind !== 'ship') return '';
-  const y = Math.max(0, SVC_YEARS - (G.day - (L.svc ?? L.built ?? 0)) / 360);
+  const y = Math.max(0, SVC_YEARS - (G.day - orElse(L.svc, L.built, 0)) / 360);
   return `<div class="row ${svcDue(L) ? 'neg' : 'muted'}">🛠️ ${svcDue(L) ? 'Needs a service – it sails slower and may break down' : 'Next service in ' + (y >= 1 ? Math.floor(y) + ' year' + (Math.floor(y) === 1 ? '' : 's') : Math.ceil(y * 12) + ' months')}</div>
     <button class="chip ${L.svcWant || L.svcIn != null ? 'on' : ''}" data-a="svc">${L.svcIn != null ? '🛠️ At the boatyard' : L.svcWant ? '🛠️ Service asked – tap to cancel' : '🛠️ Service at a boatyard (' + fmt(svcCost(L)) + ')'}</button>`;
 }

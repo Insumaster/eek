@@ -9,7 +9,7 @@ const AGE_LIMIT = { tag: 20, buss: 10, lastbil: 10, langtradare: 10 }; // years 
 const WORN_SPEED = 0.75, WORN_RUN = 1.5, REPAIR_SHARE = 0.25, REPAIR_DAYS = { tag: 10, buss: 5, lastbil: 5, langtradare: 6 };
 const isTruck = v => v.type === 'lastbil' || v.type === 'langtradare';
 
-const ageOf = v => Math.max(0, (G.day - (v.lastFix ?? v.built ?? 0)) / 360);
+const ageOf = v => Math.max(0, (G.day - orElse(v.lastFix, v.built, 0)) / 360);
 const isWorn = v => ageOf(v) >= (AGE_LIMIT[v.type] || 10);
 const newPrice = v => v.type === 'sparv' ? tramPrice(tramOf(v)) : v.type === 'tag' ? trainPrice(v.model || 'ranger', v.wagons) : truckType(v.type) ? truckPrice(v.type, cabOf(v)) : v.type === 'buss' ? busPrice(busOf(v)) : VT[v.type].price;
 const repairCost = v => Math.round(newPrice(v) * REPAIR_SHARE * (typeof staffLv === 'function' ? staffRepairF() : 1) / 100) * 100;

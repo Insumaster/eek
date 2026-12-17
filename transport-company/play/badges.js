@@ -28,6 +28,7 @@ const BADGE_SYMBOLS = {
   bolt: ["......gggg..", ".....gggg...", "....gggg....", "...gggg.....", "..gggggggg..", "......gggg..", ".....gggg...", "....gggg....", "...ggg......", "..gg........", ".g..........", "............"],
   people: ["..ww....ww..", ".wwww..wwww.", ".wwww..wwww.", "..ww....ww..", "............", ".wwww..wwww.", "wwwwwwwwwwww", "wwwwwwwwwwww", "wwwwwwwwwwww", "wwwwwwwwwwww", "wwww....wwww", "............"],
   island: ["............", "...GGGG.....", "..GGGGGGG...", ".GGGrGGGGG..", ".GGGGGGGGGG.", "GGGGGGGGGGG.", ".GGGGGGGGGGG", "..GGGGGGGGG.", "...GGGGGrGG.", "....GGGGGG..", ".....GGG....", "............"],
+  metro: ["....BBBB....", "..BBBBBBBB..", ".BwwBBBBwwB.", ".BwwwBBwwwB.", "BBwwwwwwwwBB", "BBwwBwwBwwBB", "BBwwBwwBwwBB", "BBwwBBBBwwBB", ".BwwBBBBwwB.", ".BwwBBBBwwB.", "..BBBBBBBB..", "....BBBB...."],
   signal: ["...wwwwww...", "...wrrrrw...", "...wrrrrw...", "...wwwwww...", "...wGGGGw...", "...wGGGGw...", "...wwwwww...", ".....ww.....", ".....ww.....", ".....ww.....", "...wwwwww...", "............"],
 };
 const DIGITS = { 0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'], 4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'], 6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '010', '010', '010'], 8: ['111', '101', '111', '101', '111'], 9: ['111', '101', '111', '001', '111'] };
@@ -45,6 +46,7 @@ const BADGES = [
   ['first_ship', 'Setting sail', 'Buy your first ship.', 'ship', 'silver', 'Medium'],
   ['first_plane', 'Taking off', 'Buy your first plane.', 'plane', 'silver', 'Medium'],
   ['electric', 'Under the wires', 'Buy an electric train.', 'bolt', 'silver', 'Medium'],
+  ['first_metro', 'Going underground', 'Buy your first metro train.', 'metro', 'silver', 'Medium'],
   ['debt_free', 'Debt free', 'Pay back the whole bank loan.', 'buoy', 'silver', 'Medium'],
   ['good_year', 'Good year', 'Make €250,000 profit in one year.', 'star', 'silver', 'Medium'],
   ['millionaire', 'Millionaire', 'Have €1,000,000 in cash.', 'coin', 'silver', 'Medium'],
@@ -56,6 +58,7 @@ const BADGES = [
   ['golden_year', 'Golden year', 'Make €1,000,000 profit in one year.', 'trophy', 'gold', 'Hard'],
   ['tycoon', 'Tycoon', 'Have €10,000,000 in cash.', 'coin', 'gold', 'Hard'],
   ['fleet100', 'Fleet of 100', 'Run 100 vehicles at the same time.', 'shield', 'gold', 'Hard'],
+  ['metro10', 'Rush hour', 'Run 10 metro trains at the same time.', 'metro', 'gold', 'Hard'],
   ['island', 'The whole island', 'Open all 9 maps of the island.', 'globe', 'gold', 'Hard'],
   ['takeover', 'Takeover', 'Buy out a rival company.', 'crown', 'gold', 'Hard'],
 ].map(([id, n, hint, sym, metal, diff]) => ({ id, n, hint, sym, metal, diff, num: '' }))
@@ -124,7 +127,8 @@ function checkBadges() {
   if (G.loan <= 0) unlockBadge('debt_free');
   if (G.money >= 1e6) unlockBadge('millionaire');
   if (G.money >= 1e7) unlockBadge('tycoon');
-  const n = mine.length + L.length;
+  const mt = G.metro ? G.metro.tr.length : 0, n = mine.length + L.length + mt;
+  if (mt) unlockBadge('first_metro'); if (mt >= 10) unlockBadge('metro10');
   if (n >= 10) unlockBadge('fleet10'); if (n >= 50) unlockBadge('fleet50'); if (n >= 100) unlockBadge('fleet100');
   for (const r of G.finHist || []) {
     const res = r.inc - r.cost;

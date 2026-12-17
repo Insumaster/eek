@@ -157,7 +157,7 @@ const tickPorts = tick;
 tick = function (dt) {
   const y0 = Math.floor(G.day / 360);
   tickPorts(dt); hubsTick(dt); linesTick(dt);
-  if (Math.floor(G.day / 360) !== y0) for (const L of lines()) { L.profitAll = (L.profitAll ?? (L.profitLast || 0)) + L.profitThis; L.profitLast = L.profitThis; L.profitThis = 0; }
+  if (Math.floor(G.day / 360) !== y0) for (const L of lines()) { L.profitAll = orElse(L.profitAll, L.profitLast || 0) + L.profitThis; L.profitLast = L.profitThis; L.profitThis = 0; }
 };
 function buyLine(from, toRef, kind, cargo, model) {
   const T = LINE[kind]; model = LINE_MODELS[kind][model] ? model : lineModelsNow(kind).pop() || LINE_DEFAULT[kind];

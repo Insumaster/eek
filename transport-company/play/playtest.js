@@ -47,7 +47,7 @@ window.onPickedFile = function (text) {
     catch (e) { return toast('📥 Could not import: ' + esc(e.message)); }
     playSlot(s); toast('📥 ' + t('{c} is in slot {n} – have fun!', { c: esc(m.company || 'The game'), n: s }), 4000);
   };
-  const what = `${m.company || 'A company'} · year ${m.year || '?'} · ${m.vehicles ?? '?'} vehicles`;
+  const what = `${esc(m.company || t('A company'))} · ${t('year {y}', { y: esc(m.year || '?') })} · ${t('vehicles: {n}', { n: esc(orElse(m.vehicles, '?')) })}`;
   if (slot) askConfirm({ title: '📥 ' + t('Import this game?'), lines: [what, t('It goes into the free slot {n}', { n: slot })], ok: t('Import and play'), onOk: () => put(slot) });
   else { const s = inGame ? SLOT : 1; askConfirm({ title: '📥 ' + t('Import this game?'), lines: [what, t('All slots are used: it replaces the game in slot {n}', { n: s })], note: t('Export that game first if you want to keep it.'), ok: t('Replace and play'), onOk: () => put(s) }); }
 };

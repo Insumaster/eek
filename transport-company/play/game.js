@@ -1,7 +1,7 @@
 'use strict';
 // ===================== Pixel Transport Company =====================
 const N = 384, TS = 32, TW = 64, TH = 32, OX = N * TW / 2;
-const GAME_NAME = "Pixel Transport Company", VERSION = "beta 0.42", BUILD = "2026-12-10", STUDIO = "PIXEL GAMES by EEK";
+const GAME_NAME = "Pixel Transport Company", VERSION = "beta 0.43", BUILD = "2026-12-16", STUDIO = "PIXEL GAMES by EEK";
 const TOWNS_PER_MAP = 10; // a 128 x 128 map
 const bigList = l => l.concat(typeof regionExtra === 'function' ? regionExtra() : []); // 20 industries per map: the 15 of the region and 5 more
 const SAVE_KEY = 'ptc_slot_', META_KEY = 'ptc_meta_', SAVE_VERSION = 1, SLOTS = 3;
@@ -81,7 +81,7 @@ function spend(a) { G.money -= a; G.costYear += a; }
 // This year's details for 💰 Finances → History (your company only, not the rival)
 const yrData = () => G.yr || (G.yr = { run: 0, rep: 0, int: 0, maps: 0, del: {} });
 function toast(msg, ms = 2600) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); }
-function fx(tx, ty, text, col = '#9fe07a') { fxs.push({ x: tx + 0.5, y: ty + 0.5, text, col, t: 0 }); }
+function fx(tx, ty, text, col = '#9fe07a') { fxs.push({ x: tx + 0.5, y: ty + 0.5, text: t(text), col, t: 0 }); }
 
 // ===================== map generation =====================
 const SYL1 = ['Ash', 'Oak', 'Elm', 'Stone', 'River', 'North', 'South', 'East', 'West', 'Green', 'Mill', 'Brook', 'Fair', 'Red', 'Kings', 'Wood', 'Iron', 'Bay', 'Lake', 'Hill', 'Clay', 'Pine', 'Cole', 'Wind'];
@@ -976,7 +976,7 @@ function buyTrainAt(p, stops) {
   { const tmp = { type, model, wagons }, w = type === 'tag' && needsWire(tmp), hd0 = type === 'tag' ? depotExit(dep) : 0, i0 = idx(dep.x, dep.y), nt = net === 'rail' ? 'track' : net === 'tram' ? 'tram track' : 'road';
     rrDepth = 0;
     const ok = net === 'rail' ? [0, 1, 2, 3].some(h => railRoute(i0, h, a, false, w ? tmp : null)) : !!bfs(i0, idx(a.x, a.y), net);
-    if (!ok) { toast(`⚠️ Not bought: ${w ? (L ? L.n : T.n) + ' is electric and needs ⚡ overhead wires all the way from ' + dep.name + ' to ' + a.name + ' (Trains → 🔧 Depots & more → ⚡ Wires)' : dep.name + ' is not joined by ' + nt + ' to ' + a.name}. No money was taken.`, 6000); return; } }
+    if (!ok) { toast(`⚠️ Not bought: ${w ? (L ? L.n : T.n) + ' is electric and needs ⚡ overhead wires all the way from ' + dep.name + ' to ' + a.name + ' (Trains → 🔧 Depots → ⚡ Wires)' : dep.name + ' is not joined by ' + nt + ' to ' + a.name}. No money was taken.`, 6000); return; } }
   spend(price);
   G.vcount[type] = (G.vcount[type] || 0) + 1;
   const v = { id: G.nextId++, name: (L ? L.n : T.n) + ' ' + G.vcount[type], type, model, cab, bus, tram, cargo: p.cargo, wagons,
@@ -1270,7 +1270,7 @@ function tick(dt) {
   for (const d of G.inds) {
     const D = IND[d.type]; if (!D.prod) continue;
     let amt;
-    if (!D.acc.length) amt = d.rate / 30 * dt * (d.type === 'skog' ? (d.treeF ?? 1) : 1);
+    if (!D.acc.length) amt = d.rate / 30 * dt * (d.type === 'skog' ? orElse(d.treeF, 1) : 1);
     else { const conv = Math.min(d.stock, Math.max(0.5, d.stock * 0.1) * dt); d.stock -= conv; amt = conv * 0.8; }
     if (amt > 0) { distribute(d, D.prod, amt); if (D.prod2) distribute(d, D.prod2, amt * 0.6); } // a sawmill also makes wood chips
   }
@@ -1297,7 +1297,7 @@ function monthly() {
   let grew = false;
   for (const t of G.towns) {
     if (typeof townOwned === 'function' && !townOwned(t)) continue; // land you have not bought lies still
-    const served = G.stations.some(s => s.towns.includes(t.id) && s.lastVisit > G.day - 60);
+    const served = G.stations.some(s => s.towns.includes(t.id) && s.lastVisit > G.day - 60) || metroServes(t);
     // towns with a station that trains or buses visit grow much faster
     const steps = served ? 3 : Math.random() < 0.3 ? 1 : 0;
     for (let k = 0; k < steps; k++) grew = growTown(t) || grew;
@@ -1709,7 +1709,7 @@ window.addEventListener('unhandledrejection', ev => logError('Promise: ' + ((ev.
 function gameError(e, where) {
   const at = ((e && e.stack) || '').split('\n').find(l => /\.js:\d+/.test(l)) || '';
   const m = at.match(/([\w-]+\.js):(\d+)/), msg = `${(e && e.message) || e}${m ? ' (' + m[1] + ':' + m[2] + ')' : ''}${where ? ' – ' + where : ''}`;
-  const nowL = performance.now(); if (!(gameError.seen ||= {})[msg] || nowL - gameError.seen[msg] > 10000) { gameError.seen[msg] = nowL; logError(msg, e); try { console.error(msg, e); } catch (x) { } } // an error that comes every frame is written down now and then
+  const nowL = performance.now(); if (!(gameError.seen = gameError.seen || {})[msg] || nowL - gameError.seen[msg] > 10000) { gameError.seen[msg] = nowL; logError(msg, e); try { console.error(msg, e); } catch (x) { } } // an error that comes every frame is written down now and then
   if (!gameErrors.includes(msg)) { gameErrors.push(msg); if (gameErrors.length > 10) gameErrors.shift(); }
   const now = performance.now();
   if (now - gameErrorShown > 20000) { gameErrorShown = now; try { try { if (G && inGame) save(true); } catch (x) { } toast('⚠️ ' + t('Something went wrong – the game goes on and is saved:') + ' <small>' + esc(msg) + '</small><br><button class="chip on" style="pointer-events:auto" onclick="sendFeedback()">📝 ' + t('Send feedback') + '</button>', 9000); } catch (x) { } }
@@ -1853,7 +1853,7 @@ function onTap(sxp, syp) {
   else if (o.k === 'i') openInd(G.inds[o.id]);
   else if (o.k === 'c') openSite(o.site);
   else if (o.k === 'd') openDepot(depById(o.id));
-  else if (o.k === 't') { const tn = tunById(o.id); if (tn) toast('🚇 ' + (tn.net === 'rail' ? 'Rail' : 'Road') + ' tunnel, ' + tunInner(tn).length + ' tiles under the ground'); }
+  else if (o.k === 't') { const tn = tunById(o.id); if (tn) toast('⛰️ ' + (tn.net === 'rail' ? 'Rail' : 'Road') + ' tunnel, ' + tunInner(tn).length + ' tiles under the ground'); }
 }
 // A route has 2 to MAX_STOPS stops; the vehicle drives them in order and then starts again from the first.
 const MAX_STOPS = 8;
@@ -1914,7 +1914,7 @@ const cargoList = (obj, filter) => Object.keys(CARGO).filter(filter).map(c => `$
 function depotHint(s) {
   const rail = s.net === 'rail', has = G.depots.some(d => d.net === s.net);
   const what = rail ? 'Trains are bought at a train depot 🔧' : 'Buses are bought at a bus depot 🏢 and trucks at a truck depot 🚚';
-  const how = rail ? 'Trains → 🔧 Depots & more → Depot' : 'Road → 🏢 Depots';
+  const how = rail ? 'Trains → 🔧 Depots → Depot' : 'Road → 🏢 Depots';
   return `<div class="row muted">${what}.</div>` + (has ? `<button class="big" data-a="dep">${rail ? '🔧 Go to train depot' : '🏢 Go to bus depot'}</button>` : `<div class="row muted">You have no depot yet – choose ${how} in the toolbar.</div>`);
 }
 function openStation(st) {
@@ -1995,7 +1995,7 @@ function openDepot(dep) {
       <div class="row muted">Buy ${rail ? 'a train' : truck ? 'a truck' : 'a bus'} here. It leaves the depot and runs between two ${word}. ${repairNote(dep)}</div>
       ${types.length > 1 ? `<div class="row grid">${types.map(k => `<button class="chip ${k === b.type ? 'on' : ''}" data-a="t" data-v="${k}">${VT[k].i} ${VT[k].n}</button>`).join('')}</div>` : ''}
       ${train ? `<div class="row"><b>Engine</b> <span class="muted">(${curYear()})</span>:</div>${pickArrows('m', locosNow(), b.model, m => KIND_ICON[LOCOS[m].kind] + ' ' + LOCOS[m].n)}
-      <div class="row muted">${L.kind === 'electric' ? '⚡ Electric: only runs on track with overhead wires (Trains → 🔧 Depots & more → ⚡ Wires). ' : L.kind === 'hydrogen' ? '💧 Hydrogen fuel cells: electric power made on board – no overhead wires needed. ' : ''}${L.flex ? 'A train set with a power car at each end and ' + (b.wagons - 1) + ' car' + (b.wagons === 2 ? '' : 's') + ' between: ' + trainCap(fake) + ' seats – for passengers only. ' : L.set ? 'A train set with ' + L.seats + ' seats built in – for passengers only. ' : 'Up to ' + maxWagonsOf(b.model) + ' wagons. '}${L.hp.toLocaleString('en')} hp${L.to < 9999 ? ' · built until ' + L.to : ''}</div>` : ''}
+      <div class="row muted">${L.kind === 'electric' ? '⚡ Electric: only runs on track with overhead wires (Trains → 🔧 Depots → ⚡ Wires). ' : L.kind === 'hydrogen' ? '💧 Hydrogen fuel cells: electric power made on board – no overhead wires needed. ' : ''}${L.flex ? 'A train set with a power car at each end and ' + (b.wagons - 1) + ' car' + (b.wagons === 2 ? '' : 's') + ' between: ' + trainCap(fake) + ' seats – for passengers only. ' : L.set ? 'A train set with ' + L.seats + ' seats built in – for passengers only. ' : 'Up to ' + maxWagonsOf(b.model) + ' wagons. '}${L.hp.toLocaleString('en')} hp${L.to < 9999 ? ' · built until ' + L.to : ''}</div>` : ''}
       ${train ? trainPic(b.model, L.set && !L.flex ? 0 : b.wagons, typeof pickedWagons === 'function' && !(L && L.set) ? pickedWagons(b) : b.cargo) + (typeof locoFacts === 'function' ? locoFacts(b.model) : '') + vehInfo('loco', b.model) : ''}
       ${train && (!L.set || L.flex) ? `<div class="row"><b>${L.flex ? 'Cars' : 'Wagons'}:</b> <button class="chip" data-a="wm">−</button> ${L.flex ? b.wagons + 1 : b.wagons} <button class="chip" data-a="wp">+</button></div>` : ''}
       ${cargos.length > 1 ? `<div class="row"><b>Cargo:</b> ${pickSelect('c', train && !(L && L.set) && typeof mixEditor === 'function' ? cargos.concat('mix') : cargos, b.mixOn && train ? 'mix' : wcRep(b.cargo), c => c === 'mix' ? '🔀 Mixed wagons' : wcLabel(c, !train))}</div>${train && b.mixOn && !(L && L.set) ? mixEditor(b) : ''}` : ''}
@@ -2054,7 +2054,7 @@ function openInd(d) {
       html: `<h3>${D.i} ${d.name}</h3>
       ${D.prod ? `<div class="row">Produces: ${prodsOf(D).map(c => CARGO[c].i + ' ' + CARGO[c].n).join(' and ')}${!D.acc.length ? ` (~${d.rate} tons/month)` : ''}</div>
       <div class="row">Last month: ${Math.round(d.lProd)} produced, <b>${pct}%</b> transported</div>${typeof unusedNote === 'function' ? unusedNote(d) : ''}` : ''}
-      ${d.type === 'skog' ? `<div class="row ${d.treeF < 0.5 ? 'neg' : ''}">🌳 Trees nearby: <b>${d.trees ?? '?'}</b> – timber comes from the trees around the forest${d.treeF < 1 ? `, so it only gives <b>${Math.round((d.treeF ?? 1) * 100)}%</b> now. Leave room and the trees grow back` : ''}</div>` : ''}
+      ${d.type === 'skog' ? `<div class="row ${d.treeF < 0.5 ? 'neg' : ''}">🌳 Trees nearby: <b>${orElse(d.trees, '?')}</b> – timber comes from the trees around the forest${d.treeF < 1 ? `, so it only gives <b>${Math.round(orElse(d.treeF, 1) * 100)}%</b> now. Leave room and the trees grow back` : ''}</div>` : ''}
       ${D.acc.length ? `<div class="row">Accepts: ${D.acc.map(c => CARGO[c].i + ' ' + CARGO[c].n).join(', ')} · delivered last month: ${Math.round(d.lDel)}</div>` : ''}
       ${D.acc.length && D.prod ? `<div class="row muted">Turns incoming ${D.acc.map(c => CARGO[c].n.toLowerCase()).join(', ')} into ${prodsOf(D).map(c => CARGO[c].n.toLowerCase()).join(' and ')}.</div>` : ''}
       ${D.prod && TOWN_TAKES[D.prod] ? `<div class="row muted">${CARGO[D.prod].i} ${CARGO[D.prod].n} go to towns – a station that reaches ${TOWN_TAKES[D.prod]}+ houses.</div>` : ''}
@@ -2092,8 +2092,8 @@ document.querySelectorAll('#tools button[data-tool]').forEach(b => b.onclick = (
 $('#vehBtn').onclick = () => { endPick(); openVehicleList(); };
 // Main buttons Trains / Buses open a row of build buttons above the toolbar.
 const SUBMENUS = {
-  rail: [['rail', '🛤️', 'Rail'], ['rail2', '2️⃣', 'Double'], ['connect', '🧭', 'Connect'], ['switch', '🔀', 'Switch'], ['xover', '❌', 'X-over'], ['tstation', '🚉', 'Station'], ['fstation', '🏗️', 'Freight'], ['rtunnel', '🚇', 'Tunnel'], ['wire', '⚡', 'Wires'], ['signal', '🚦', 'Signal'], ['depot', '🔧', 'Depot']],
-  road: [['road', '🛣️', 'Road'], ['rstation', '🚏', 'Bus stop'], ['bcentral', '🚌', 'Bus central'], ['gyard', '📦', 'Goods yard'], ['buslane', '🟥', 'Bus lane'], ['stunnel', '🚇', 'Tunnel'], ['rdepot', '🏢', 'Bus depot'], ['tdepot', '🚚', 'Truck depot']],
+  rail: [['rail', '🛤️', 'Rail'], ['rail2', '2️⃣', 'Double'], ['connect', '🧭', 'Connect'], ['switch', '🔀', 'Switch'], ['xover', '❌', 'X-over'], ['tstation', '🚉', 'Station'], ['fstation', '🏗️', 'Freight'], ['rtunnel', '⛰️', 'Tunnel'], ['wire', '⚡', 'Wires'], ['signal', '🚦', 'Signal'], ['depot', '🔧', 'Depot']],
+  road: [['road', '🛣️', 'Road'], ['rstation', '🚏', 'Bus stop'], ['bcentral', '🚌', 'Bus central'], ['gyard', '📦', 'Goods yard'], ['buslane', '🟥', 'Bus lane'], ['stunnel', '⛰️', 'Tunnel'], ['rdepot', '🏢', 'Bus depot'], ['tdepot', '🚚', 'Truck depot']],
 };
 let openMenuName = null;
 const menuOfTool = t => Object.keys(SUBMENUS).find(m => SUBMENUS[m].some(e => e[0] === t));

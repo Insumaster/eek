@@ -23,7 +23,7 @@ function wagonsSet(v, arr) {
   const per = capPerWagon(v);
   for (const c of Object.keys(v.mload)) { v.mload[c] = Math.min(v.mload[c], per * arr.filter(q => q === c).length); if (!v.mload[c]) delete v.mload[c]; }
   if (arr.every(c => c === arr[0])) {
-    const c = arr[0]; v.cargo = c; v.load = v.mload[c] || 0; v.loadFrom = v.load ? v.mfrom[c] ?? null : null; v.loadDay = (v.mday && v.mday[c]) || 0;
+    const c = arr[0]; v.cargo = c; v.load = v.mload[c] || 0; v.loadFrom = v.load ? orElse(v.mfrom[c], null) : null; v.loadDay = (v.mday && v.mday[c]) || 0;
     delete v.mix; delete v.mload; delete v.mfrom; delete v.mday;
   } else { v.mix = arr.slice(); v.cargo = arr[0]; mixSync(v); }
   recalcWants();
@@ -34,7 +34,7 @@ arrive = function (v, st) {
   if (!v.mix) return mixArriveBase(v, st);
   const ord = v.ord, M = v.mload || (v.mload = {}), F = v.mfrom || (v.mfrom = {}), D = v.mday || (v.mday = {});
   for (const c of mixCargos(v)) {
-    v.cargo = c; v.load = M[c] || 0; v.loadFrom = F[c] ?? null; v.loadDay = D[c] || 0; v.ord = ord;
+    v.cargo = c; v.load = M[c] || 0; v.loadFrom = orElse(F[c], null); v.loadDay = D[c] || 0; v.ord = ord;
     mixArriveBase(v, st);
     M[c] = v.load; F[c] = v.loadFrom; D[c] = v.loadDay; if (!M[c]) delete M[c];
   }

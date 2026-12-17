@@ -18,7 +18,7 @@ function inflYear() { const I = inflNow(); I.c *= 1.015 + Math.random() * 0.015;
 
 // ---------- 👴 old vehicles cost more to run and break down more often ----------
 const AGE_FROM = v => (v.kind || v.type === 'tag') ? 20 : 12; // trains, ships and planes last longer
-const vAge = o => Math.max(0, (G.day - (o.replaced ?? o.built ?? 0)) / 360);
+const vAge = o => Math.max(0, (G.day - orElse(o.replaced, o.built, 0)) / 360);
 const ageRunF = o => Math.min(3, 1 + 0.04 * Math.max(0, vAge(o) - AGE_FROM(o))); // +4 % a year after that, at most 3 times
 const ageWear = dailyWear;
 dailyWear = function () {
@@ -52,8 +52,9 @@ function renewOne(v) {
 function renewMonth() {
   const R = renewCfg(); if (!R.on) return;
   const old = G.vehicles.filter(v => !v.own && vAge(v) >= R.age && !(v.type === 'tag' && needsWire({ type: 'tag', model: renewPick(v) || v.model }) && !needsWire(v))).sort((a, b) => vAge(b) - vAge(a));
-  const done = []; for (const v of old) { if (done.length >= 3) break; if (renewOne(v)) done.push(v); }
-  if (done.length) { toast(`🔄 Auto-renew: ${done.map(v => esc(v.name)).join(', ')} ${done.length === 1 ? 'is' : 'are'} now new`, 3500); recalcWants(); }
+  const done = []; for (const q of (G.metro ? G.metro.tr : []).filter(q => vAge(q) >= R.age)) { const m = metroNow().pop(); if (done.length < 3 && G.money >= metroSwapPrice(q, m) + 50000 && metroSwap(q, m)) done.push(q); }
+  for (const v of old) { if (done.length >= 3) break; if (renewOne(v)) done.push(v); }
+  if (done.length) { toast(t('🔄 Renewed: {n}', { n: done.map(v => esc(v.name)).join(', ') }), 3500); recalcWants(); }
 }
 
 // ---------- 🏦 when the money runs out ----------
@@ -87,7 +88,7 @@ function showGameOver() {
   if (document.getElementById('overBox')) return;
   const yrs = Math.floor(G.day / 360), best = Math.max(0, ...(G.finHist || []).map(r => r.inc || 0));
   const d = document.createElement('div'); d.id = 'overBox';
-  d.style = 'position:fixed;inset:0;z-index:9999;background:rgba(10,14,12,.92);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.style = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:rgba(10,14,12,.92);display:flex;align-items:center;justify-content:center;padding:16px';
   d.innerHTML = `<div class="box" style="max-width:420px;text-align:center;padding:18px"><h2>🏦 Game over</h2>
     <p>The bank has taken over <b>${esc(G.company)}</b> in ${baseYear() + yrs}.</p>
     <p class="mut">You ran the company for ${yrs} year${yrs === 1 ? '' : 's'} · ${G.vehicles.filter(v => !v.own).length} vehicles at the end · best year's income ${fmt(best)}</p>

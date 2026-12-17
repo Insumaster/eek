@@ -7,6 +7,21 @@
 // "short" = the What's new box after an update, "items" = the full list.
 const UPDATES = [
   {
+    version: 'beta 0.43', date: '2026-12-16',
+    short: ['🚇 Metro: trains under your big cities', '⚡ Much faster with many trains', '🎮 More games: our other released games'],
+    items: [
+      '🚇 Metro: in a big city (4,000 people, or towns grown together with 6,000) you can build metro stations and a depot, dig lines underground and run metro trains. You find it under Trains → Metro',
+      '🗺️ Metro lines are on the line map and in the line list. Two new badges, a Metro chapter in How to play, and Auto-renew also replaces old metro trains',
+      '⚡ The game runs much faster with many trains, above all on older phones',
+      '📱 The game now starts on phones with an old Android System WebView, and icons the phone does not have are shown as similar ones',
+      '⛰️ Tunnels for trains and roads have a new icon, and the menu Depots & more is now called Depots',
+      '🎮 More games: a new page under ? with our other released games – first out is Pixel Football Manager',
+      '💚 About us has a new text: our idea, our promise and how to reach us',
+      '🌐 Small language fixes: land permits, the newspaper, contract dates, the import box and German dates are now translated',
+      '🗺️ The line map has no more LAKE, SEA and RIVER labels – the blue shows the water',
+    ],
+  },
+  {
     version: 'beta 0.42', date: '2026-12-10',
     short: ['🌐 The whole game in Swedish, German, Spanish, French, Japanese and Chinese', '🧵 Stations show the lines that stop there', '🔗 Stations close together share one queue'],
     items: [
@@ -447,14 +462,14 @@ const UPDATES = [
     short: [
       '🚂 10 engines by era – steam, then diesel, then electric',
       '⚡ Overhead wires for electric trains',
-      '🚇 Tunnels for trains and roads',
+      '⛰️ Tunnels for trains and roads',
       '🚌 Bus central: 3 buses load at the same time',
       'Fix: trains no longer lose their wagons after loading a game',
     ],
     items: [
       '🚂 10 engines, chosen in the train depot: steam from 1950 (Pit Pony, Ironside, Blue Arrow), diesel from the mid 1950s (Yard Cub, Ranger, Valley Railcar, Thunderhead) and electric from the mid 1960s (Volta, Meteor, Silver Comet). Each can be bought from its first year to its last. They differ in speed, power, wagons, price and running cost. Valley Railcar and Silver Comet are train sets with seats built in',
       '⚡ Overhead wires (Trains menu): drag along track. Electric trains only run under wires; depots and tunnels have them inside',
-      '🚇 Tunnels for trains and for buses and trucks: tap where it goes down and where it comes up, in a straight line. They run under houses, trees, water, roads and track – but not under industries',
+      '⛰️ Tunnels for trains and for buses and trucks: tap where it goes down and where it comes up, in a straight line. They run under houses, trees, water, roads and track – but not under industries',
       '🚌 Bus central (Buses menu): 2 tiles beside a road, a waiting hall with a clock and 3 bays – 3 buses load at the same time. It reaches houses 4 tiles away',
       '↩️ Undo after building: the build is taken away and you get all the money back',
       'Routes with up to 8 stops – tap them in order and then ✓ Done',
@@ -568,7 +583,7 @@ const PRIVACY = [
   ['What we collect', 'Nothing. The game does not collect, send or sell any personal data. There is no account, no login and no tracking.'],
   ['Your saves', 'Your companies are saved only on your phone, in the game\'s own storage. They are removed if you uninstall the game. With ☰ → 📦 Export game you can save a copy as a file in your Downloads, and bring it back with 📥 Import game.'],
   ['Feedback', 'Only if you tap 📝 Send feedback, your mail app opens with a message that has the game version, your phone model and the last errors filled in. You see it all, and nothing is sent unless you send the mail yourself.'],
-  ['Internet', 'The game is fully offline. Once it is downloaded it needs no internet and no mobile data, and it does not talk to any server. Only the links under About us open your web browser.'],
+  ['Internet', 'The game is fully offline. Once it is downloaded it needs no internet and no mobile data, and it does not talk to any server. Only the links under About us and More games open your web browser or Google Play.'],
   ['Fair play', 'If the game ever offers something to buy, it is handled by Google Play and the game never sees your payment details. You can never pay to get ahead - everyone plays on the same level.'],
   ['Children', 'The game does not ask for any personal information and can be played by everyone.'],
   ['Changes', 'If this policy changes, the new version will be in the game under ? and on the store page.'],
@@ -576,13 +591,14 @@ const PRIVACY = [
 ];
 const WEBSITE = 'https://insumaster.github.io/eek/';
 const KOFI = 'https://ko-fi.com/insumaster';
+// the standard text: word for word as in E:/Claude/AndroidUtveckla/ABOUT_US.md
 const ABOUT = [
   ['PIXEL GAMES by EEK', 'Small pixel games for your phone. Fully offline and never pay-to-win.'],
-  ['Our games', 'Pixel Football Manager - build your club in Sweden or Norway from the bottom to the top.\nPixel Game Empire - start in a garage in 1980 and build the biggest game studio in the world.\nPixel Transport Company - start in 1950 and move people and goods by bus, truck and train.\nThe next Pixel game is on its way.'],
+  ['Our idea', 'We are a small independent game maker from Sweden. We make the kind of games we want to play ourselves: easy to start, deep enough to keep you going for a long time, and always fair. Pick one up for five minutes or get lost in it for hours.'],
+  ['Our promise', '- No pay-to-win - you can never pay to get better, everyone plays on the same level.\n- Fully offline - once a game is downloaded it needs no internet and no mobile data.\n- No tracking - your saves stay on your phone, unless you choose to turn on cloud save.\n- What you have played stays yours - if something new costs money, what you already played stays free.\n- We keep making our games better, update after update.'],
   ['Tips and news', 'Found a bug or have an idea? Send us a tip on the website - no account needed, we read every tip. There you also find every update and what is coming next.'],
-  ['About us', 'PIXEL GAMES by EEK is a small independent game maker from Sweden. We make the kind of games we want to play ourselves: simple to start, deep enough to keep you going for many years, and fair.\n\n- No pay-to-win - you can never pay to get better, everyone plays on the same level.\n- Fully offline - once a game is downloaded it needs no internet and no mobile data.\n- No accounts, no tracking - your saves stay on your phone.'],
-  ['Credits and licenses', 'Fonts: Barlow Semi Condensed (Copyright 2017 The Barlow Project Authors) and Pixelify Sans (Copyright 2021 The Pixelify Sans Project Authors), both under the SIL Open Font License 1.1 – the full license text comes with the game in fonts/OFL-Barlow.txt and fonts/OFL.txt.\nPurchases (when the shop opens): Google Play Billing Library by Google.\nAll graphics are drawn by the game itself, in code. Town names are real places; all companies, vehicles and people in the game are made up.'],
   ['Support us', 'If you enjoy our games and want to help us make more, you can buy us a coffee. It is completely voluntary and you get nothing extra in the games: everyone plays on the same level.'],
+  ['Credits and licenses', 'Fonts: Barlow Semi Condensed (Copyright 2017 The Barlow Project Authors) and Pixelify Sans (Copyright 2021 The Pixelify Sans Project Authors), both under the SIL Open Font License 1.1 – the full license text comes with the game in fonts/OFL-Barlow.txt and fonts/OFL.txt.\nPurchases (when the shop opens): Google Play Billing Library by Google.\nAll graphics are drawn by the game itself, in code. Town names are real places; all companies, vehicles and people in the game are made up.'],
 ];
 const GUIDE = [
   { icon: '🚀', title: 'Getting started', steps: [
@@ -596,9 +612,9 @@ const GUIDE = [
     'Bus stop: tap a road tile. It collects passengers from the houses around it (the yellow area). 📦 Goods yard: the same for freight – it collects cargo from the industries around it.',
     '🟥 Bus lane: drag along a town street. In towns with 1,500 people or more the cars slow buses and trucks down – but buses in a bus lane drive past the queue at full speed.',
     '🚌 Bus central: tap a tile beside a road. It takes 2 tiles along the road (small houses there move away). 3 buses stand in their own bays and load at the same time, and it reaches houses 4 tiles away.',
-    '🚇 Tunnel (in both the Trains and the Road menu): tap where the track or road should go down, then where it comes up again in a straight line. Each end takes one tile. The tunnel runs one level down, under houses, trees, water, roads and track – but not under factories and other industries. Then lay track or road up to both ends. Demolish one end to remove the whole tunnel.',
+    '⛰️ Tunnel (in both the Trains and the Road menu): tap where the track or road should go down, then where it comes up again in a straight line. Each end takes one tile. The tunnel runs one level down, under houses, trees, water, roads and track – but not under factories and other industries. Then lay track or road up to both ends. Demolish one end to remove the whole tunnel.',
     '🚂 Engines: in a train depot you choose the engine. New ones come with the years – steam from 1950, diesel from the mid 1950s, electric from the mid 1960s, and the ⚡ Valley Twin (two railcars, 200 seats) from 1990, and 💧 hydrogen trains from 2020 (Hydra and the Aqua Liner) that need no wires – and old ones stop being built (the ones you have keep running). Strong engines slow down less with a full load.',
-    '⚡ Wires (Trains → 🔧 Depots & more): drag along track to put up overhead wires. Electric trains only run on track with wires, also through the stations. Depots and tunnels have wires inside already.',
+    '⚡ Wires (Trains → 🔧 Depots): drag along track to put up overhead wires. Electric trains only run on track with wires, also through the stations. Depots and tunnels have wires inside already.',
     'Demolish: tap or drag to remove roads, track, houses or unused stations.'],
     tips: ['Water and buildings block roads - red tiles in the preview cannot be built.'] },
   { icon: '🚌', title: 'Buses and passengers', steps: [
@@ -608,12 +624,21 @@ const GUIDE = [
     '🧵 Tap a station to see the lines that stop there, where they go and what they earn this year. Tap a line to see it on the map with its stops and vehicles.',
     'You are paid when the passengers arrive: more for longer routes, less if the trip is slow.'],
     tips: ['Turn on "Wait for full load" so a bus never drives half empty.'] },
+  { icon: '🚇', title: 'Metro', steps: [
+    'Trains → 🚇 Metro opens the view under the ground. You need a town with 4,000 people, or towns that have grown together with 6,000 in all. Until then the button is grey – tap it to see how far you have come.',
+    'Ⓜ️ Station: tap a tile beside a road. If a house stands there, you move it. Put the stations where many people live, or beside a train station or a bus stop – then they share one queue.',
+    '🏚️ Depot: a house beside a road, built the same way. Metro trains are bought and repaired there.',
+    '🧵 Line: tap the stations in order and then Dig the line. The tunnels run under houses, roads and water, and the nearest depot is joined by itself. Tap the first station again to make a ring.',
+    'Tap the depot or the line to buy trains. A line has room for 2 trains for each stretch between two stations.',
+    'The 🚇 button beside the compass shows the tunnels and trains under the ground. Tap a station, a depot or a train there to open it.',
+    'A metro train needs a repair every 5 years, or it runs slower. Newer models come with the years: 🔄 Replace a train, or turn on Auto-renew in 💰 Finances.'],
+    tips: ['Digging costs the most. Start with a short line through the middle of the city and add stations later.'] },
   { icon: '🚚', title: 'Trucks and cargo', steps: [
     'Build a 📦 Goods yard (Road → 🚏 Stops) on a road next to an industry, for example a coal mine, and another next to an industry that wants the cargo, for example a power station.',
     'Build a 🚚 Truck depot next to a road, tap it, pick the cargo, then tap the goods yards and ✓ Done.',
     'The truck depot sells 🚚 Trucks (20 t) and 🚛 Road Trains – a truck with a box and a trailer that carries 45 t, a little slower and dearer to run.',
     'Every cargo has a truck of its own – a tipper for coal, a tanker for milk, a fridge van for meat and so on. Pick the cargo in the depot to see the truck from the side.',
-    '🌉 Bridges: Road → 🛣️ Roads → 🌉 Bridge (or Trains → 🔧 Depots & more → 🌉 Bridge for track). Drag straight across the water from land to land and pick the kind: Steel Truss (from 1950, 6 tiles), Concrete Beam (1960, 10 tiles), Cable-Stayed (1990, 14 tiles) or Suspension (2000, 20 tiles).',
+    '🌉 Bridges: Road → 🛣️ Roads → 🌉 Bridge (or Trains → 🔧 Depots → 🌉 Bridge for track). Drag straight across the water from land to land and pick the kind: Steel Truss (from 1950, 6 tiles), Concrete Beam (1960, 10 tiles), Cable-Stayed (1990, 14 tiles) or Suspension (2000, 20 tiles).',
     '🧲 Maglev (from 2010): Trains → 🧲 Maglev. Drag a guideway on pillars – it goes over roads, track and water. Put a 🚝 station (3 tiles) on a straight bit at each end, tap a station and buy an Arrowhead train to the other one. It runs at 430 km/h and carries 300 passengers.',
     '🚌 Buses come by era too: from the 1950 Bulldog and City Bus to the City Bendy, Double Decker, Boxliner, Bendy Bus, Low-Floor, the ⚡ E-Bus and the 💧 Hydro Bus and Hydro Bendy. Pick the bus in the bus depot – more seats, more speed or a lower running cost.',
     'Truck cabs come by era, like train engines: from the 1950 Roundnose to the modern Cruiser, the ⚡ E-Hauler and the 💧 Hydro (hydrogen, for road trains only). Pick the cab in the truck depot – newer cabs are faster and cheaper to run, but cost more.',
@@ -847,12 +872,28 @@ function closeHelp() {
 el('hBack').onclick = closeHelp;
 el('hAbout').onclick = () => { helpTab = ABOUT_TAB; renderHelp(); };
 const ERR_TAB = 9;
+// 🎮 More games: our other released games and apps (more-data.js). Nothing is fetched from the internet.
+const MORE_TAB = 8, MORE_N = MORE.games.length + MORE.apps.length;
+const storeKey = /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : 'android', STORE_BTN = { android: 'Get it on Google Play', ios: 'Get it on the App Store' };
+const moreCard = g => `<div class="box" style="padding:0;overflow:hidden;flex-shrink:0"><img src="${g.banner}" alt="" style="display:block;width:100%;aspect-ratio:1024/500">
+  <div style="padding:8px 10px 10px"><h4 class="big" style="margin:0">${esc(g.name)}</h4><p>${esc(g.text)}</p>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><img src="${g.icon}" alt="" width="44" height="44" style="flex-shrink:0">${g.platforms.map(p => `<span style="border:2px solid var(--border);background:var(--bg);padding:2px 8px;font-size:13px">${esc(p)}</span>`).join('')}${g.stores[storeKey] ? `<button class="gold" data-link="${esc(g.stores[storeKey])}" style="min-height:44px;flex:1;min-width:0;padding:4px 6px;font-size:15px;line-height:1.1">${STORE_BTN[storeKey]}</button>` : ''}</div></div></div>`;
+function moreHtml() {
+  const part = (n, a) => a.length ? `<b class="mut" style="font-size:14px">${n}</b>` + a.map(moreCard).join('') : '';
+  return `<h4 class="acc" style="margin:2px 0;font-size:18px">More from PIXEL GAMES by EEK</h4>
+    <div class="mut" style="font-size:14px">Small pixel games for your phone. Fully offline and never pay-to-win.</div>
+    ${part('GAMES', MORE.games)}${part('APPS', MORE.apps)}
+    ${MORE.developer[storeKey] ? `<button data-link="${esc(MORE.developer[storeKey])}" style="min-height:44px">${storeKey === 'ios' ? 'All our games on the App Store' : 'All our games on Google Play'}</button>` : ''}
+    <button data-link="${WEBSITE}" style="min-height:44px">Visit our website</button>`;
+}
+if (!MORE_N) el('hMore').style.display = 'none';
+el('hMore').onclick = () => { helpTab = MORE_TAB; renderHelp(); };
 el('hErr').onclick = () => { helpTab = ERR_TAB; renderHelp(); };
 [...el('hTabs').children].forEach((b, i) => b.onclick = () => { helpTab = i; renderHelp(); });
 const panelBox = (title, text, big) => `<div class="box"><h4${big ? ' class="big"' : ''}>${esc(title)}</h4><p>${esc(text)}</p></div>`;
 function renderHelp() {
   [...el('hTabs').children].forEach((b, i) => b.classList.toggle('on', i === helpTab));
-  el('hAbout').classList.toggle('on', helpTab === ABOUT_TAB);
+  el('hAbout').classList.toggle('on', helpTab === ABOUT_TAB); el('hMore').classList.toggle('on', helpTab === MORE_TAB);
   { const n = typeof errorLog === 'function' ? errorLog().length : 0; el('hErr').classList.toggle('on', helpTab === ERR_TAB); el('hErr').textContent = '⚠️ Error log' + (n ? ` (${n})` : ''); }
   const L = el('hList'); let h = '';
   if (helpTab === 0) {
@@ -876,6 +917,8 @@ function renderHelp() {
   } else if (helpTab === 3) {
     PRIVACY.forEach((p, i) => { h += panelBox(p[0], p[1], i === 0); });
     h += '<div class="mut" style="font-size:12px">Last updated: November 2026</div>';
+  } else if (helpTab === MORE_TAB) {
+    h += moreHtml();
   } else if (helpTab === ERR_TAB) {
     // the error log: kept while the game is being made, so problems on the phone can be found and fixed
     const L = errorLog();
@@ -886,11 +929,13 @@ function renderHelp() {
       <p style="margin:4px 0;font-size:14px;line-height:1.35;word-break:break-word">${esc(r.msg)}</p>${r.stack ? `<pre style="margin:0;font-size:11px;white-space:pre-wrap;word-break:break-all;opacity:.75">${esc(r.stack)}</pre>` : ''}</div>`;
     if (L.length) h += `<div style="display:flex;gap:8px"><button class="gold" data-err="copy" style="min-height:44px;flex:1">📋 Copy the log</button><button data-err="clear" style="min-height:44px;flex:1">🗑️ Clear</button></div>`;
   } else {
-    ABOUT.forEach((a, i) => { h += panelBox(a[0], a[1], i === 0); });
+    const abBox = (a, i) => { h += a[1].startsWith('- ') ? `<div class="box"><h4>${esc(a[0])}</h4>${a[1].split('\n').map(r => `<p style="margin:4px 0">${esc(r)}</p>`).join('')}</div>` : panelBox(a[0], a[1], i === 0); }; // each promise is a text of its own, for the translation
+    ABOUT.slice(0, -1).forEach(abBox);
     h += `<button class="gold" data-link="${WEBSITE}" style="min-height:48px">Visit our website</button>
       <div class="center mut" style="font-size:12px">${WEBSITE.replace('https://', '')}</div>
       <button data-link="${KOFI}" style="min-height:44px">Support us on Ko-fi</button>
       <div class="center mut" style="font-size:12px;margin-top:4px">${esc(GAME_NAME)} ${esc(VERSION)} (build ${esc(BUILD)})<br>© 2026 ${esc(STUDIO)}</div>`;
+    abBox(ABOUT[ABOUT.length - 1]); // the credits come last
   }
   L.innerHTML = h; L.scrollTop = 0;
   L.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { const i = +b.dataset.sec; helpOpen = helpOpen === i ? -1 : i; const y = L.scrollTop; renderHelp(); L.scrollTop = y; });

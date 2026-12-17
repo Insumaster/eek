@@ -1,4 +1,6 @@
 'use strict';
+// The first value that is set. Used instead of ?? and ?. – an old WebView (Nexus 6P: Chrome 75) cannot read those
+function orElse(...a) { for (const v of a) if (v !== undefined && v !== null) return v; return a[a.length - 1]; }
 // ===================== 🌐 Languages =====================
 // t('English text', {n: 3}) gives the text in the player's language (lang-<code>.js), or the English when a
 // translation is missing. The language follows the phone, and can be changed under ☰ → 🌐 Language.
@@ -13,8 +15,24 @@ function t(s, v) {
   return v ? r.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m)) : r;
 }
 // A game date: "16 okt 1969", or 1969年10月16日 in Japanese and Chinese.
-function tDate(day, mo, y) { return LANG === 'ja' || LANG === 'zh' ? `${y}年${mo + 1}月${day}日` : `${day} ${t(MON[mo])} ${y}`; }
+function tDate(day, mo, y) { return LANG === 'ja' || LANG === 'zh' ? `${y}年${mo + 1}月${day}日` : `${day}${LANG === 'de' ? '.' : ''} ${t(MON[mo])} ${y}`; }
 function setLang(c) { LANG = LANG_NAMES[c] ? c : 'en'; try { localStorage.setItem('ptc-lang', LANG); } catch (e) { } }
+
+// ---------- older phones: an emoji the phone does not have would be an empty box, so a similar older one is shown ----------
+const EMO_OLD = { '🟥': '🔴', '🟩': '💚', '🟫': '🔶', '🟡': '🔶', '🧵': '➰', '🧍': '🚶', '🧲': '🚄', '🧭': '📍', '🪵': '🌲', '🪨': '⛏️', '🧩': '🎲', '🧪': '🔬', '🧹': '🗑️', '🛟': '⛑️' };
+let emoRe = null;
+(() => {
+  if (typeof document === 'undefined') return;
+  const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); if (!g) return;
+  g.font = '16px sans-serif'; g.textBaseline = 'top';
+  const look = s => { g.clearRect(0, 0, 24, 24); g.fillText(s, 2, 2); return g.getImageData(0, 0, 24, 24).data.join(); };
+  const none = look('\u{1FFFD}'), gone = Object.keys(EMO_OLD).filter(e => look(e) === none); // looks like a character that does not exist
+  if (!gone.length) return;
+  emoRe = new RegExp(gone.join('|'), 'gu');
+  const P = CanvasRenderingContext2D.prototype;
+  for (const k of ['fillText', 'strokeText', 'measureText']) { const base = P[k]; P[k] = function (s, ...a) { return base.call(this, emoFix(String(s)), ...a); }; }
+})();
+function emoFix(s) { return emoRe ? s.replace(emoRe, e => EMO_OLD[e]) : s; }
 
 // ---------- the screen: every text that is shown is looked up as it appears ----------
 // A text node (or a title/placeholder) whose whole text is an English key is swapped for the translation.
@@ -52,7 +70,7 @@ function trKey(k, deep) {
       if (!x.includes(p.anchor)) continue;
       const g = x.match(p.re); if (!g) continue;
       const parts = g.slice(1).map(y => { const z = y.trim(), r = z ? trKey(z, deep + 1) : null; return r != null ? y.replace(z, r) : y; });
-      return L[p.k].replace(/\{(\d+)\}/g, (q, n) => parts[p.order.indexOf(+n)] ?? q);
+      return L[p.k].replace(/\{(\d+)\}/g, (q, n) => orElse(parts[p.order.indexOf(+n)], q));
     }
     return null;
   };
@@ -62,9 +80,9 @@ function trKey(k, deep) {
   trMemo.set(k, out); return out;
 }
 function trText(v) {
-  const k = v.trim(); if (!k || !/[A-Za-z]/.test(k)) return v;
+  const k = v.trim(); if (!k || !/[A-Za-z]/.test(k)) return emoFix(v);
   const r = trKey(k, 0);
-  return r != null && r !== k ? v.replace(k, r) : v;
+  return emoFix(r != null && r !== k ? v.replace(k, () => r) : v);
 }
 function trNode(n) {
   if (n.nodeType === 3) {
@@ -92,7 +110,7 @@ let trObs = null;
 function trStart() {
   if (typeof document === 'undefined' || !document.body) return;
   trUndo(document.body); if (trObs) trObs.disconnect(); trObs = null;
-  if (LANG === 'en' || !LANGS[LANG]) return;
+  if ((LANG === 'en' || !LANGS[LANG]) && !emoRe) return;
   trNode(document.body); document.title = t('Pixel Transport Company');
   trObs = new MutationObserver(ms => {
     for (const m of ms) {

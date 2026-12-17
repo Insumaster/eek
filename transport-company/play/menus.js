@@ -11,11 +11,11 @@ const MENU_TREE = {
     { g: 'track', i: '🛤️', n: 'Track', items: [['rail:auto', '✨', 'Auto'], ['rail:sl', '', 'Straight'], ['rail:bs', '', 'Straight'], ['rail:top', '', 'Corner'], ['rail:bot', '', 'Corner'], ['rail:lft', '', 'Corner'], ['rail:rgt', '', 'Corner'], ['rail2', '2️⃣', 'Double'], ['connect', '🧭', 'Connect']] },
     { g: 'junc', i: '🔀', n: 'Junctions', items: [['switch', '🔀', 'Switch'], ['xover', '❌', 'X-over'], ['signal', '🚦', 'Signal']] },
     { g: 'stat', i: '🚉', n: 'Stations', items: [['tstation', '🚉', 'Passenger'], ['fstation', '🏗️', 'Freight']] },
-    { g: 'more', i: '🔧', n: 'Depots & more', items: [['depot', '🔧', 'Depot'], ['rtunnel', '🚇', 'Tunnel'], ['wire', '⚡', 'Wires'], ['tbridge', '🌉', 'Bridge']] },
+    { g: 'more', i: '🔧', n: 'Depots', items: [['depot', '🔧', 'Depot'], ['rtunnel', '⛰️', 'Tunnel'], ['wire', '⚡', 'Wires'], ['tbridge', '🌉', 'Bridge']] },
     { g: 'mag', i: '🧲', n: 'Maglev', items: [['maglev', '🧲', 'Guideway'], ['mstation', '🚝', 'Station'], ['mloop', '🔁', 'Passing']] },
   ],
   road: [
-    { g: 'roads', i: '🛣️', n: 'Roads', items: [['road', '🛣️', 'Road'], ['buslane', '🟥', 'Bus lane'], ['stunnel', '🚇', 'Tunnel'], ['rbridge', '🌉', 'Bridge']] },
+    { g: 'roads', i: '🛣️', n: 'Roads', items: [['road', '🛣️', 'Road'], ['buslane', '🟥', 'Bus lane'], ['stunnel', '⛰️', 'Tunnel'], ['rbridge', '🌉', 'Bridge']] },
     { g: 'stops', i: '🚏', n: 'Stops', items: [['rstation', '🚏', 'Bus stop'], ['bcentral', '🚌', 'Bus central'], ['gyard', '📦', 'Goods yard']] },
     { g: 'rdeps', i: '🏢', n: 'Depots', items: [['rdepot', '🏢', 'Bus depot'], ['tdepot', '🚚', 'Truck depot']] },
   ],
@@ -77,7 +77,7 @@ layoutBars = function () {
 };
 (function itemStyle() {
   const s = document.createElement('style');
-  s.textContent = `#itemBar{position:fixed;left:0;right:0;display:flex;flex-wrap:wrap;gap:3px;padding:5px max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left));background:var(--bg);border-top:2px solid var(--border);z-index:5;justify-content:center}
+  s.textContent = `#itemBar{position:fixed;left:0;right:0;display:flex;flex-wrap:wrap;gap:3px;padding:5px 10px 5px 10px;padding:5px max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left));background:var(--bg);border-top:2px solid var(--border);z-index:5;justify-content:center}
   #itemBar.hide{display:none}
   #itemBar button{flex:1 0 calc(100% / 5 - 4px);max-width:86px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:3px 1px;font-size:11px;line-height:1.1;white-space:nowrap}
   #itemBar button b{font-size:18px;font-weight:400;line-height:1.3}#itemBar img{width:40px;height:22px;image-rendering:pixelated;margin:1px 0}`;

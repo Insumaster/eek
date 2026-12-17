@@ -1,4 +1,4 @@
-// ===================== 🚇 Tunnels =====================
+// ===================== ⛰️ Tunnels =====================
 // A tunnel runs straight, one level under the ground, between two portals. Each portal takes one tile: the
 // track or road goes down a ramp into the tunnel mouth. Above the tunnel anything may stand – houses,
 // trees, water, roads, track – but not factories and other industries. Trains and buses cannot be seen
@@ -101,7 +101,7 @@ function tunnelPlan(a, b, net) {
 }
 function tunnelTap(x, y, net) {
   const i = idx(x, y);
-  if (occ[i] && occ[i].k === 't') { const t = tunById(occ[i].id); return toast('🚇 Tunnel, ' + tunInner(t).length + ' tiles under the ground'); }
+  if (occ[i] && occ[i].k === 't') { const t = tunById(occ[i].id); return toast('⛰️ Tunnel, ' + tunInner(t).length + ' tiles under the ground'); }
   if (!tunnelA || tunnelA.net !== net) {
     if (!portalFree(i)) return toast('The tunnel needs a free tile to go down on');
     tunnelA = { i, net }; return toast('Now tap where the tunnel should come up – in a straight line', 3500);
@@ -109,7 +109,7 @@ function tunnelTap(x, y, net) {
   if (i === tunnelA.i) { tunnelA = null; return toast('Tunnel cancelled'); }
   const p = tunnelPlan(tunnelA.i, i, net);
   if (p.err) return toast(p.err, 3500);
-  const lines = ['🚇 ' + p.len + ' tile' + (p.len > 1 ? 's' : '') + ' under the ground, ' + (net === 'rail' ? 'for trains' : 'for buses and trucks')];
+  const lines = ['⛰️ ' + p.len + ' tile' + (p.len > 1 ? 's' : '') + ' under the ground, ' + (net === 'rail' ? 'for trains' : 'for buses and trucks')];
   if (p.trees) lines.push('🌲 ' + p.trees + ' tile' + (p.trees > 1 ? 's' : '') + ' of trees');
   askConfirm({ title: 'Build a tunnel', lines, cost: p.cost, ok: 'Build', onOk: () => buildTunnel(p) });
 }
@@ -125,7 +125,7 @@ function buildTunnel(p) {
   G.tunnels = tunnels().concat([t]); secOf = null;
   for (const i of [p.a, p.b]) redrawAround(i % N, (i / N) | 0);
   fx(p.a % N, (p.a / N) | 0, '-' + fmt(p.cost), '#ff9a8a');
-  tunnelA = null; toast('🚇 Tunnel built – now lay ' + (p.net === 'rail' ? 'track' : 'road') + ' up to both portals');
+  tunnelA = null; toast('⛰️ Tunnel built – now lay ' + (p.net === 'rail' ? 'track' : 'road') + ' up to both portals');
 }
 function removeTunnel(id) {
   const t = tunById(id); if (!t) return;

@@ -134,7 +134,7 @@ function tilesTakenByOthers(v) {
 function pruneResT(v) {
   if (!v.resT) return;
   if (v.resTpts !== v.pts || !v.pts) { v.resT = null; return; }
-  const keep = trainTiles(v); for (let j = v.pi || 0; j < v.pts.length; j++) keep.add(v.pts[j][2]);
+  const keep = new Set(trainTiles(v)); for (let j = v.pi || 0; j < v.pts.length; j++) keep.add(v.pts[j][2]);
   for (const t of [...v.resT]) if (!keep.has(t)) v.resT.delete(t);
   if (!v.resT.size) v.resT = null;
 }
@@ -204,7 +204,7 @@ function headOnYield(v, k, want) {
     const xi = seq.findIndex(b => X.has(b)); if (xi <= 0) continue;
     if (!seq.slice(0, xi).some(b => after.has(b))) continue;
     const uWaits = u.redAt != null, iWait = v.redAt != null;
-    if (!uWaits || (iWait && ((u.redSince ?? 1e9) < (v.redSince ?? 1e9) || (u.redSince === v.redSince && u.id < v.id)))) return true; // the one that has waited longest goes first
+    if (!uWaits || (iWait && (orElse(u.redSince, 1e9) < orElse(v.redSince, 1e9) || (u.redSince === v.redSince && u.id < v.id)))) return true; // the one that has waited longest goes first
   }
   return false;
 }
@@ -386,7 +386,7 @@ function branchSide(m, tiles, k, lateral) {
     const t = tiles[lateral ? tiles.length - 1 - j : j], dx = t % N - x0, dy = ((t / N) | 0) - y0, v = m === SEG_EW ? dx : dy;
     if (v) { const toward = m === SEG_EW ? (v > 0 ? 1 : 3) : (v > 0 ? 2 : 0); return lateral ? oppD(toward) : oppD(toward); }
   }
-  return along.find(d => linked(t0, d)) ?? along[0];
+  return orElse(along.find(d => linked(t0, d)), along[0]);
 }
 // For every tile on the drawn line: which pieces get added, what it costs, and whether it can be built.
 function railPlan(tiles) {
@@ -617,12 +617,28 @@ const stationFor = (st, cargo) => st.net === 'rail' ? (!st.kind || (cargo === 'p
 
 // ---------- trains: routes that respect the track pieces, and signals ----------
 function trainLen(v) { const look = TRAIN_LOOKS[v.style || TRAIN_STYLE] || TRAIN_LOOKS.classic; return (look.tender ? TENDER_GAP : 1.5) + v.wagons * WAGON_GAP + 5; } // in TS pixels from the engine
+const trainTilesMemo = new WeakMap();
 function trainTiles(v) {
   if (v.state === 'depot') return new Set(); // still waiting inside the depot
   // a part of the train inside a tunnel counts as standing at the tunnel's first portal, not on the tiles above
   const at = (x, y, a) => { const tn = underground(x, y, a); return tn ? tn.a : idx(Math.floor(x), Math.floor(y)); };
+  // asked for again and again by every other train: kept until the train has moved (read only – copy it to change it)
+  const tr = v.trail, tu = tunnels(), len = trainLen(v), c = trainTilesMemo.get(v);
+  if (c && c.px === v.px && c.py === v.py && c.dir === v.dir && c.tr === tr && c.n === tr.length && c.len === len && c.tu === tu && c.tn === tu.length) return c.out;
   const out = new Set([at(v.px, v.py, v.dir)]);
-  for (let d = 0; d <= trainLen(v); d += 5) { const p = trailPoint(v, d); out.add(at(p.x / TS, p.y / TS, p.a)); }
+  // the same points as trailPoint(v, d) for every 5 px, in one walk along the trail
+  let x = v.px * TS, y = v.py * TS, acc = 0, i = tr.length - 1;
+  for (let d = 0; d <= len; d += 5) {
+    let p = null;
+    while (i >= 0) {
+      const q = tr[i], L = Math.hypot(x - q.x, y - q.y);
+      if (L > 0 && acc + L >= d) { const f = (d - acc) / L; p = { x: x + (q.x - x) * f, y: y + (q.y - y) * f, a: Math.atan2(y - q.y, x - q.x) }; break; }
+      acc += L; x = q.x; y = q.y; i--;
+    }
+    if (!p) p = { x, y, a: v.dir };
+    out.add(at(p.x / TS, p.y / TS, p.a));
+  }
+  trainTilesMemo.set(v, { px: v.px, py: v.py, dir: v.dir, tr, n: tr.length, len, tu, tn: tu.length, out });
   return out;
 }
 function tileTakenByOther(i, v) {
@@ -797,10 +813,12 @@ function closedCrossings() {
   for (const t of near) if (G.road[t] && G.rail[t] && !(G.bridges && G.bridges.length && bridgeAt(t))) out.add(t); // under a bridge nobody waits
   return out;
 }
-const barrierAnim = {};
+const barrierAnim = {}; let crossList = [], crossAt = 0, crossG = null;
 function pushCrossings(D, vis, dt) {
   const closed = G._closed instanceof Set ? G._closed : new Set(), blink = Math.floor(performance.now() / 400) % 2;
-  for (let i = 0; i < N * N; i++) {
+  const now = performance.now(); // the whole map is only searched twice a second
+  if (crossG !== G || now - crossAt > 500) { crossG = G; crossAt = now; crossList = []; for (let i = 0; i < N * N; i++) if (G.road[i] && G.rail[i]) crossList.push(i); }
+  for (const i of crossList) {
     if (!G.road[i] || !G.rail[i] || (G.bridges && G.bridges.length && bridgeAt(i))) continue;
     const x = i % N, y = (i / N) | 0; if (!vis(iso(x + 0.5, y + 0.5))) continue;
     const shut = closed.has(i), a = barrierAnim[i] === undefined ? (shut ? 1 : 0) : barrierAnim[i];

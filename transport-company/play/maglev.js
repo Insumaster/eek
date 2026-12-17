@@ -133,7 +133,7 @@ function magLine(i) {
 }
 const trOrders = tr => tr.orders || (tr.orders = [tr.a, tr.b]); // old saves had two stations, a and b
 const trTile = tr => { const s = magStById(tr.at), L = tr.loop && magLoopById(tr.loop); return L ? L.tiles[1] : s ? magMid(s) : null; };
-function magTrainsOnLine(line, except) { return magData().tr.filter(t => t !== except && (() => { const i = trTile(t) ?? (t.seg && t.seg[0]); return i != null && line.has(i); })()); }
+function magTrainsOnLine(line, except) { return magData().tr.filter(t => t !== except && (() => { const i = orElse(trTile(t), t.seg && t.seg[0]); return i != null && line.has(i); })()); }
 function magLineRoom(st) {
   const line = magLine(magMid(st)), loops = magLoops().filter(L => line.has(L.tiles[1])).length;
   return { line, loops, max: loops ? MAG_MAX : 1, used: magTrainsOnLine(line).length };

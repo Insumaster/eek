@@ -45,7 +45,7 @@ function modelNews(Y) {
 }
 function makeEdition() {
   const n = newsData(), Y = curYear(), res = (G.lastIncome || 0) - (G.lastCost || 0);
-  const mine = G.vehicles.filter(v => !v.own).concat(G.mag ? G.mag.tr : []), stories = modelNews(Y), briefs = stories.filter(s => s.brief).map(s => s.brief);
+  const mine = G.vehicles.filter(v => !v.own).concat(G.mag ? G.mag.tr : [], G.metro ? G.metro.tr : []), stories = modelNews(Y), briefs = stories.filter(s => s.brief).map(s => s.brief);
   const main = stories.filter(s => !s.brief);
   const inds = [...new Set(n.items.filter(it => it.kind === 'ind').map(it => it.h + '.'))].slice(-2);
   for (const it of n.items) if (it.kind !== 'ind') main.push(it);
@@ -54,7 +54,7 @@ function makeEdition() {
   const first = !n.papers.length;
   if (first) main.push({ w: 12, kind: 'company', h: `${G.company} is born`, s: `${G.ceo && G.ceo.name ? G.ceo.name + ' starts a new' : 'A new'} transport company on the island. ${mine.length ? 'It already runs ' + mine.length + ' vehicle' + (mine.length === 1 ? '' : 's') + '.' : 'The first buses and trains are expected soon.'}`, pic: { k: 'logo' } });
   else if (n.papers.length >= 2 && n.best != null && res > n.best && res > 0) main.push({ w: 8, kind: 'company', h: `Record year for ${G.company}`, s: `A result of ${fmt(res)} – the best year the company has had.`, pic: { k: 'logo' } });
-  if (res > 0) n.best = Math.max(n.best ?? res, res);
+  if (res > 0) n.best = Math.max(orElse(n.best, res), res);
   const star = mine.filter(v => v.profitLast > 0).sort((a, b) => b.profitLast - a.profitLast)[0];
   if (star) briefs.push(`Star of the year: ${star.name} earned ${fmt(star.profitLast)}.`);
   const old = typeof isOldV === 'function' ? mine.filter(isOldV).length : 0;
@@ -107,7 +107,7 @@ const picTag = (p, cls) => { if (p && p.k === 'emoji') return `<div class="nwEmo
 
 // ---------- the paper itself ----------
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const dateLine = y => `${DAYS[new Date(y, 0, 1).getDay()]} 1 January ${y}`;
+const dateLine = y => LANG !== 'en' ? new Date(y, 0, 1).toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `${DAYS[new Date(y, 0, 1).getDay()]} 1 January ${y}`;
 function paperHtml(ed) {
   const era = eraOf(ed.y), P = PAPER[era], up = s => era === 'p30' ? s.toUpperCase() : s;
   const story = (s, k) => `<div class="nwStory">${picTag(s.pic, 'nwPic')}<h4>${esc(up(s.h))}</h4>${s.s ? `<p>${esc(s.s)}</p>` : ''}</div>`;
@@ -118,8 +118,8 @@ function paperHtml(ed) {
     <div class="nwTop">${tag}${picTag(ed.top.pic, 'nwTopPic')}<h2>${esc(up(ed.top.h))}</h2>${ed.top.s ? `<p class="nwLead">${esc(ed.top.s)}</p>` : ''}</div>
     ${ed.side.length ? `<div class="nwCols">${ed.side.map(story).join('')}</div>` : ''}
     <div class="nwBox"><h4>${era === 'p30' ? 'BUSINESS' : era === 'p60' ? '💰 Money' : '📈 Business'}</h4>
-      <div>${esc(G.company)}: result ${money(R.res)} (income ${fmt(R.inc)}, costs ${fmt(R.cost)}). Cash ${money(R.money)}, ${R.veh} vehicle${R.veh === 1 ? '' : 's'}.</div>
-      ${ed.rival ? `<div>${esc(ed.rival.name)}: ${ed.rival.veh} vehicle${ed.rival.veh === 1 ? '' : 's'}, result ${money(ed.rival.res)}.</div>` : ''}</div>
+      <div>${t('{c}: result {r} (income {i}, costs {k}). Cash {m}, vehicles: {v}.', { c: esc(G.company), r: money(R.res), i: fmt(R.inc), k: fmt(R.cost), m: money(R.money), v: R.veh })}</div>
+      ${ed.rival ? `<div>${t('{c}: result {r}, vehicles: {v}.', { c: esc(ed.rival.name), r: money(ed.rival.res), v: ed.rival.veh })}</div>` : ''}</div>
     ${ed.brief.length ? `<div class="nwBrief"><h4>${era === 'p30' ? 'IN BRIEF' : 'In brief'}</h4><ul>${ed.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ul></div>` : ''}
   </div>`;
 }

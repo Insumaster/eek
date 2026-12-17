@@ -103,7 +103,7 @@ function drawSmoke(x, y, z) {
 // ---------- old vehicles ----------
 const modelEnd = v => v.type === 'sparv' ? TRAM_MODELS[tramOf(v)].to : v.type === 'tag' ? locoOf(v).to : v.type === 'buss' ? BUS_MODELS[busOf(v)].to : truckType(v.type) ? TRUCK_CABS[cabOf(v)].to : 9999;
 const modelLabel = v => v.type === 'sparv' ? TRAM_MODELS[tramOf(v)].n : v.type === 'tag' ? locoOf(v).n : v.type === 'buss' ? BUS_MODELS[busOf(v)].n : truckType(v.type) ? TRUCK_CABS[cabOf(v)].n + ' cab' : VT[v.type].n;
-const yearsSince = o => (G.day - (o.replaced ?? o.built ?? 0)) / 360;
+const yearsSince = o => (G.day - orElse(o.replaced, o.built, 0)) / 360;
 const isOldV = v => !v.own && curYear() >= modelEnd(v) + 5 && yearsSince(v) >= 20;
 const isOldLine = L => curYear() >= lineModel(L).to + 5 && yearsSince(L) >= 20;
 const canReplace = v => !v.own && curYear() > modelEnd(v);
@@ -432,7 +432,7 @@ const ceoFace = () => G.ceo ? G.ceo.face : 0;
 let hqChart = 'veh';
 // every vehicle the company has, on all maps: trains, buses, trucks, trams, maglev trains, ships and planes
 function fleetNow() {
-  let n = G.vehicles.filter(v => !v.own).length + (typeof lines === 'function' ? lines().length : 0) + (G.mag ? G.mag.tr.length : 0);
+  let n = G.vehicles.filter(v => !v.own).length + (typeof lines === 'function' ? lines().length : 0) + (G.mag ? G.mag.tr.length : 0) + (G.metro ? G.metro.tr.length : 0);
   const W = G.world; if (W && W.maps) W.maps.forEach((m, k) => { if (m && k !== W.active) n += (m.vehicles || []).filter(v => !v.own).length + (m.mag && m.mag.tr ? m.mag.tr.length : 0); });
   return n;
 }
@@ -443,14 +443,14 @@ function hqChartHtml() {
     if (y > now) return null;
     if (y === now) return hqChart === 'veh' ? fleetNow() : Math.round(G.incomeYear);
     const r = hist.get(y); if (!r) return null;
-    return hqChart === 'veh' ? (r.fleet ?? Object.values(r.cnt || {}).reduce((a, b) => a + b, 0)) : r.inc;
+    return hqChart === 'veh' ? orElse(r.fleet, Object.values(r.cnt || {}).reduce((a, b) => a + b, 0)) : r.inc;
   };
   const C = HQ_CHARTS[hqChart], ys = Array.from({ length: 20 }, (_, k) => start + k), vs = ys.map(val), top = Math.max(1, ...vs.filter(v => v != null));
   const bars = ys.map((y, k) => { const v = vs[k]; return `<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0" title="${y}: ${v == null ? '–' : C.f(v)}">${v != null && v > 0 ? `<i style="display:block;height:${Math.max(2, v / top * 100)}%;background:${C.col};${y === now ? 'opacity:.55;' : ''}border-radius:2px 2px 0 0"></i>` : ''}</div>`; }).join('');
   const labels = ys.map((y, k) => `<small style="flex:1;text-align:center;font-size:9px;color:var(--muted);min-width:0">${k % 5 === 0 || k === 19 ? "'" + String(y).slice(2) : ''}</small>`).join('');
   return `<div class="box" style="margin-top:12px"><h4>📈 The company, ${start}–${start + 19}</h4>
     <div class="row grid">${Object.entries(HQ_CHARTS).map(([k, q]) => `<button class="chip ${k === hqChart ? 'on' : ''}" data-a="chart" data-v="${k}">${q.i} ${q.n}</button>`).join('')}</div>
-    <div class="row" style="justify-content:space-between;display:flex"><span class="muted">${C.i} ${C.n} ${hqChart === 'inc' ? 'per year' : 'at the end of each year'}</span><b>${C.f(vs[now - start] ?? 0)}</b></div>
+    <div class="row" style="justify-content:space-between;display:flex"><span class="muted">${C.i} ${C.n} ${hqChart === 'inc' ? 'per year' : 'at the end of each year'}</span><b>${C.f(orElse(vs[now - start], 0))}</b></div>
     <div style="display:flex;gap:2px;height:130px;align-items:stretch;border-bottom:1px solid var(--muted);padding-top:4px">${bars}</div>
     <div style="display:flex;gap:2px;margin-top:2px">${labels}</div>
     <div class="row muted" style="font-size:12px">Highest: ${C.f(top)}. The last bar is this year so far. More charts are coming later.</div></div>`;

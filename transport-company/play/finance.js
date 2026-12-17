@@ -24,7 +24,7 @@ function yearRec(y) {
 const yearNow = () => baseYear() + Math.floor(G.day / 360);
 // A vehicle's profit over its whole life: the years gone by plus this year so far.
 // (Games saved before this was kept start from last year's profit.)
-const profitTotal = v => (v.profitAll ?? (v.profitLast || 0)) + (v.profitThis || 0);
+const profitTotal = v => orElse(v.profitAll, v.profitLast || 0) + (v.profitThis || 0);
 // When a vehicle needs its next repair, as a short text and a number of years left (lines never wear out).
 function repairInfo(v) {
   if (v.fixUntil) return { t: '🔧 In the workshop', left: -1, cls: 'mut' };
@@ -167,6 +167,7 @@ const VEH_KINDS = [
   { i: '🏛️', n: 'History', hist: true },
   { i: '🚂', n: 'Trains', of: v => v.type === 'tag' },
   { i: '🚝', n: 'Maglev', mag: true },
+  { i: '🚇', n: 'Metro', metro: true },
   { i: '🚋', n: 'Trams', of: v => v.type === 'sparv' },
   { i: '🚌', n: 'Buses', of: v => v.type === 'buss' },
   { i: '🚚', n: 'Trucks', of: v => v.type === 'lastbil' || v.type === 'langtradare' },
@@ -178,6 +179,7 @@ function vehRows(k) {
   const K = VEH_KINDS[k];
   if (K.hist) return [];
   if (K.all) return VEH_KINDS.flatMap((Q, j) => Q.all || Q.hist ? [] : vehRows(j));
+  if (K.metro) return (G.metro ? G.metro.tr : []).map(q => ({ u: q, i: '🚇', n: q.name, c: 'pass', now: q.profitThis, last: q.profitLast, all: profitTotal(q), st: metroStatus(q), fix: metroSvcDue(q) ? { cls: 'neg', t: t('🔧 Needs a repair') } : null }));
   if (K.mag) return (G.mag ? G.mag.tr : []).map(t => ({ m: t, i: '🚝', n: t.name, c: 'pass', now: t.profitThis, last: t.profitLast || 0, all: (t.profitAll || 0) + t.profitThis, st: t.status || '', fix: null }));
   if (K.line) return (typeof lines === 'function' ? lines() : []).filter(K.of).map(l => ({ l, i: (LINE[l.kind] || {}).i || '✈️', n: l.name, c: l.cargo, now: l.profitThis, last: l.profitLast || 0, all: profitTotal(l), st: '', fix: null }));
   return G.vehicles.filter(v => !v.own && K.of(v)).map(v => ({ v, i: VT[v.type].i, n: v.name, c: v.cargo, now: v.profitThis, last: v.profitLast || 0, all: profitTotal(v), st: v.status || '', fix: repairInfo(v) }));
@@ -205,12 +207,13 @@ function renderVehs() {
     ${due ? `<p class="neg" style="margin-top:4px">🔧 ${due} need${due === 1 ? 's' : ''} a repair within a year.</p>` : ''}</div>`;
   if (R.length > 1) h += `<div style="display:flex;gap:6px"><button data-f="best" class="${vehSort === 'best' ? 'on' : ''}" style="flex:1">⬆️ Best</button><button data-f="worst" class="${vehSort === 'worst' ? 'on' : ''}" style="flex:1">⬇️ Worst</button>${K.line ? '' : `<button data-f="fix" class="${vehSort === 'fix' ? 'on' : ''}" style="flex:1">🔧 Repair</button>`}</div>`;
   if (!R.length) h += `<div class="box"><p class="mut">${K.all ? 'No vehicles yet.' : K.mag ? 'No maglev trains yet. Build 🧲 guideway and 🚝 stations under Trains → 🧲 Maglev, and buy a train at a station.' : K.line ? `No ${K.n.toLowerCase()} yet. Build ${K.i === '🚢' ? 'a harbour' : 'an airport'} under Ports and buy one there.` : `No ${K.n.toLowerCase()} yet. Build a depot, two stations or stops, and buy one at the depot.`}</p></div>`;
-  h += R.map(r => `<button class="finrow" data-f="${r.v ? 'v' + r.v.id : r.m ? 'm' + r.m.id : 'l' + r.l.id}"><span>${r.i} ${esc(r.n)} ${CARGO[r.c] ? CARGO[r.c].i : ''}${r.fix ? `<br><small class="${r.fix.cls}">${r.fix.t}</small>` : ''}${r.st && !/repair|workshop/i.test(r.st) ? `<br><small class="mut">${esc(r.st)}</small>` : ''}</span><span style="text-align:right">${money(r.now)}<br><small class="mut">total ${fmt(r.all)}</small></span></button>`).join('');
+  h += R.map(r => `<button class="finrow" data-f="${r.v ? 'v' + r.v.id : r.m ? 'm' + r.m.id : r.u ? 'u' + r.u.id : 'l' + r.l.id}"><span>${r.i} ${esc(r.n)} ${CARGO[r.c] ? CARGO[r.c].i : ''}${r.fix ? `<br><small class="${r.fix.cls}">${r.fix.t}</small>` : ''}${r.st && !/repair|workshop/i.test(r.st) ? `<br><small class="mut">${esc(r.st)}</small>` : ''}</span><span style="text-align:right">${money(r.now)}<br><small class="mut">total ${fmt(r.all)}</small></span></button>`).join('');
   const L = el('vList'); L.innerHTML = h;
   L.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
     const a = b.dataset.f;
     if (a === 'best' || a === 'worst' || a === 'fix') { vehSort = a; renderVehs(); return; }
     if (a[0] === 'v') { const v = vById(+a.slice(1)); if (v) { closeVehs(); centerOn(Math.floor(v.px), Math.floor(v.py)); openVehicle(v); } return; }
+    if (a[0] === 'u') { const q = metroTr(+a.slice(1)); if (q) { closeVehs(); const s = metroDep(metroLn(q.ln).dep); centerOn(s.x, s.y); openMetroTrain(q); } return; }
     if (a[0] === 'm') { const t = magTrById(+a.slice(1)); if (t) { closeVehs(); const s = magStById(t.at) || magStById(trOrders(t)[0]); if (s) centerOn(s.x, s.y); openMagTrain(t); } return; }
     const l = lines().find(x => x.id === +a.slice(1)); if (l && typeof openLine === 'function') { closeVehs(); openLine(l); }
   });

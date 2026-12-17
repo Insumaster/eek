@@ -11,6 +11,7 @@ const WIKI = {
   railcar: ['Multiple_unit', 'Railcars and train sets have their engines under the floor or in the cars, so no locomotive is needed.'],
   streamliner: ['Streamliner', 'In the 1930s fast trains got smooth, rounded shapes – streamliners – to cut through the air.'],
   highspeed: ['High-speed_rail', 'High-speed trains run at 200 km/h and more on long, gentle lines.'],
+  metro: ['Rapid_transit', 'A metro runs in its own tunnels, so it never waits in traffic – it carries very many people through a big city.'],
   maglev: ['Maglev', 'A maglev floats on magnets above its guideway – no wheels touch, so it can go very fast.'],
   bus: ['Bus', 'Buses carry people from stop to stop through towns and between them.'],
   coach: ['Coach_(bus)', 'The first motor coaches of the 1930s often had a bonnet in front, like a lorry.'],
@@ -71,7 +72,7 @@ function histGone(v, mo) { const h = fleetHist()[v._hk || (mo && mo.k)]; if (!h)
 // keep count: new vehicles and new models (a 🔄 replace) are noted, sold ones leave their profit behind
 function histScan() {
   if (!G) return; const yr = curYear();
-  const all = G.vehicles.filter(v => !v.own).map(v => [v, vehModel(v)]).concat(lines().map(L => [L, lineModelOf(L)])).concat(G.mag ? G.mag.tr.map(t => [t, { k: 'mag:arrowhead', n: 'Arrowhead maglev', i: '🚝', wk: ['maglev'], yrs: { from: 2010, to: 9999 } }]) : []);
+  const all = G.vehicles.filter(v => !v.own).map(v => [v, vehModel(v)]).concat(lines().map(L => [L, lineModelOf(L)])).concat(G.mag ? G.mag.tr.map(t => [t, { k: 'mag:arrowhead', n: 'Arrowhead maglev', i: '🚝', wk: ['maglev'], yrs: { from: 2010, to: 9999 } }]) : []).concat(G.metro ? G.metro.tr.map(q => [q, { k: 'metro:' + q.model, n: metroOf(q).n + ' metro', i: '🚇', wk: ['metro'], yrs: metroOf(q) }]) : []);
   for (const [v, mo] of all) { if (!mo) continue; if (!v._hk) histNote(mo, v, yr); else if (v._hk !== mo.k) { histGone(v); histNote(mo, v, yr); } }
 }
 const histSell = sellVehicle;
@@ -94,7 +95,7 @@ function histPic(k) {
 function historyHtml() {
   histScan();
   const H = Object.values(fleetHist()), now = {};
-  const live = G.vehicles.filter(v => !v.own).concat(lines()).concat(G.mag ? G.mag.tr : []);
+  const live = G.vehicles.filter(v => !v.own).concat(lines()).concat(G.mag ? G.mag.tr : [], G.metro ? G.metro.tr : []);
   for (const v of live) if (v._hk) { now[v._hk] = now[v._hk] || { n: 0, p: 0 }; now[v._hk].n++; now[v._hk].p += (typeof profitTotal === 'function' ? profitTotal(v) : 0); }
   H.sort((a, b) => a.first - b.first || (a.from || 0) - (b.from || 0));
   if (!H.length) return '<div class="box"><p class="mut">Your company has no history yet – buy your first vehicles.</p></div>';

@@ -70,7 +70,7 @@ const FIRST_GUIDE = [
   { t: '🏢 Build a bus depot next to a road: 🚚 Road → Depots → Bus depot', done: () => G.depots.some(d => d.net === 'road' && d.kind !== 'truck') },
   { t: '🚌 Tap the bus depot, pick a bus and tap your two stops. Make sure a road joins them', done: () => G.vehicles.some(v => v.type === 'buss' && !v.own) },
   { t: '🎉 Your first bus line runs! Now a train for longer trips: 🚂 Trains → Stations, and build a station in two towns far apart', done: () => G.stations.filter(s => s.net === 'rail' && !s.own).length >= 2 },
-  { t: '🛤️ Lay track between the two stations (🚂 Trains → Track, drag), then build a train depot on it: 🚂 Trains → Depots & more → Depot', done: () => G.depots.some(d => d.net === 'rail') },
+  { t: '🛤️ Lay track between the two stations (🚂 Trains → Track, drag), then build a train depot on it: 🚂 Trains → Depots → Depot', done: () => G.depots.some(d => d.net === 'rail') },
   { t: '🚂 Tap the train depot, buy a train and tap your two stations', done: () => G.vehicles.some(v => v.type === 'tag' && !v.own) },
   { t: '🎉 Your first train runs! Tip: tap a station to see its ⭐ rating – come often and it brings more. Tap ✕ to close', done: () => false },
 ];
@@ -94,7 +94,7 @@ showHelp = function () { if (G && !G.vehicles.length && !G.guide && SLOT !== 'T'
 function pickArrows(act, list, cur, label) {
   if (!list.length) return '';
   const k = Math.max(0, list.indexOf(cur)), prev = list[(k - 1 + list.length) % list.length], next = list[(k + 1) % list.length];
-  return `<div class="pickrow"><button class="chip pickbtn" data-a="${act}" data-v="${prev}" ${list.length < 2 ? 'disabled' : ''}>‹</button><div class="pickname"><b>${label(list[k])}</b><small>${k + 1} of ${list.length}</small></div><button class="chip pickbtn" data-a="${act}" data-v="${next}" ${list.length < 2 ? 'disabled' : ''}>›</button></div>`;
+  return `<div class="pickrow"><button class="chip pickbtn" data-a="${act}" data-v="${prev}" ${list.length < 2 ? 'disabled' : ''}>‹</button><div class="pickname"><b>${label(list[k])}</b><small>${t('{n} of {m}', { n: k + 1, m: list.length })}</small></div><button class="chip pickbtn" data-a="${act}" data-v="${next}" ${list.length < 2 ? 'disabled' : ''}>›</button></div>`;
 }
 function pickSelect(act, list, cur, label) {
   return `<select class="picksel" data-s="${act}">${list.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label(v)}</option>`).join('')}</select>`;

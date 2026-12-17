@@ -75,7 +75,7 @@ arrive = function (v, st) {
 };
 const ctPlace = q => q.k === 'i' ? G.inds[q.tid] : G.towns[q.tid];
 const ctHasStation = q => G.stations.some(s => !s.own && (q.k === 'i' ? s.inds.includes(q.tid) : s.towns.includes(q.tid)) && stationFor(s, q.c));
-const ctDate = d => { const y = baseYear() + Math.floor(d / 360), m = Math.floor((d % 360) / 30); return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m] + ' ' + y; };
+const ctDate = d => { const y = baseYear() + Math.floor(d / 360), m = Math.floor((d % 360) / 30); return LANG === 'ja' || LANG === 'zh' ? `${y}年${m + 1}月` : `${t(MON[m])} ${y}`; };
 function openContracts() {
   openPanel(() => {
     const A = contracts(), on = A.filter(q => q.state === 'on'), offers = A.filter(q => q.state === 'offer'), old = A.filter(q => q.state === 'done' || q.state === 'fail').slice(-6).reverse();
@@ -116,7 +116,7 @@ monthly = function () {
       const v = G.vehicles.find(q => !q.own && q.orders.includes(s.id) && (q.cargo === c || (q.mix && q.mix.includes(c)) || (typeof wcSame === 'function' && c !== 'pass' && q.cargo !== 'pass' && wcSame(q.cargo, c))));
       if (!v) continue;
       told[key] = G.day;
-      toast(`${CARGO[c].i} ${c === 'pass' ? 'Passengers crowd' : esc(CARGO[c].n) + ' piles up'} at ${esc(s.name)} (${Math.round(stWaiting(s, c))}) – more vehicles would carry it <button class="chip on" style="pointer-events:auto" onclick="pileBuy(${v.id})">➕ Buy another ${esc(VT[v.type].n.toLowerCase())}</button>`, 7000);
+      toast(`${CARGO[c].i} ${c === 'pass' ? 'Passengers crowd' : esc(CARGO[c].n) + ' piles up'} at ${esc(s.name)} (${Math.round(stWaiting(s, c))}) – more vehicles would carry it <button class="chip on" style="pointer-events:auto" onclick="pileBuy(${v.id})">➕ Buy another</button>`, 7000);
       return r; // one at a time
     }
   }

@@ -219,7 +219,11 @@ function permitMonth() {
 }
 const permitMonthly = monthly;
 monthly = function () { const r = permitMonthly(); try { permitMonth(); } catch (e) { } return r; };
-const permitText = () => { const L = permits(), y = Math.max(0, L.nextPermit - curYear()); return `🎫 <b>${L.permits}</b> land permit${L.permits === 1 ? '' : 's'}${L.permits >= PERMIT_MAX ? ' (the most you can keep)' : ` · the next in ${y <= 0 ? 'under a year' : y + ' year' + (y === 1 ? '' : 's')}`}. More: serve every industry on your land${L.indsDone ? ' ✓' : ''}, or let a town of yours pass 2,000 people.`; };
+const permitText = () => {
+  const L = permits(), y = Math.max(0, L.nextPermit - curYear());
+  const next = L.permits >= PERMIT_MAX ? t('(the most you can keep)') : '· ' + (y <= 0 ? t('the next in under a year') : y === 1 ? t('the next in 1 year') : t('the next in {n} years', { n: y }));
+  return `🎫 ${t('Land permits:')} <b>${L.permits}</b> ${next}<br>${t('More: serve every industry on your land{c}, or let a town of yours pass 2,000 people.', { c: L.indsDone ? ' ✓' : '' })}`;
+};
 function buyPlot(p) {
   if (!canBuyPlot(p)) return toast('You can only buy land next to land you have');
   if (permits().permits < 1) return toast('🎫 You need a land permit to buy land – see the 🗺️ page for how to get one', 4000);

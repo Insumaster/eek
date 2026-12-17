@@ -44,7 +44,7 @@ updateVehicle = function (v, dt) { return v.own ? withRival(rivalOf(v), () => as
 // ---------- cargo is shared by service where both companies pick up ----------
 // How good a station's service is (0..1): how lately a vehicle came, and how new the vehicles are.
 function stRating(s) {
-  const since = G.day - (s.lastVisit ?? -999), visit = Math.max(0, Math.min(1, 1 - since / 30));
+  const since = G.day - (orElse(s.lastVisit, -999)), visit = Math.max(0, Math.min(1, 1 - since / 30));
   const vs = G.vehicles.filter(v => v.orders.includes(s.id));
   const age = vs.length ? vs.reduce((a, v) => a + Math.min(1, ageOf(v) / 10), 0) / vs.length : 1;
   return Math.max(0.05, 0.2 + 0.55 * visit + 0.25 * (1 - age));

@@ -66,14 +66,14 @@ selectTool = function (t) { tipMute = !tipsOn(); try { return tipSelect(t); } fi
 // and moves slowly toward that each day. More stars bring more passengers and cargo to the station.
 const RATE_MUL = [0.5, 0.7, 0.9, 1.05, 1.2];
 function stRateParts(st) {
-  const since = G.day - (st.lastVisit ?? -999);
+  const since = G.day - orElse(st.lastVisit, -999);
   const visit = since <= 4 ? 1 : since >= 45 ? 0 : 1 - (since - 4) / 41;
   const vs = G.vehicles.filter(v => !v.own && v.orders.includes(st.id));
   const age = vs.length ? vs.reduce((a, v) => a + Math.min(1, ageOf(v) / 15), 0) / vs.length : 1;
   const tot = Object.values(st.cargo).reduce((a, b) => a + b, 0), room = 1 - Math.min(1, tot / cargoCap(st));
   return { since, visit, room, young: 1 - age, score: 0.5 * visit + 0.3 * room + 0.2 * (1 - age) };
 }
-const stStars = st => Math.max(1, Math.min(5, 1 + Math.floor((st.rate ?? 0.6) * 5)));
+const stStars = st => Math.max(1, Math.min(5, 1 + Math.floor(orElse(st.rate, 0.6) * 5)));
 const rateTick = tick;
 tick = function (dt) {
   const d0 = Math.floor(G.day), r = rateTick(dt);
