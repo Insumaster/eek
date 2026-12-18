@@ -1737,7 +1737,8 @@ const ptrs = new Map();
 function pinchInfo() { const p = [...ptrs.values()]; return { mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2, d: Math.max(10, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)) }; }
 const isBuildTool = () => !pick && !moveQueue.length && (tool === 'road' || tool === 'tram' || tool === 'canal' || tool === 'canal1' || tool === 'fill' || tool === 'rail' || tool === 'rail2' || tool === 'riv' || tool === 'wire' || tool === 'buslane' || tool === 'maglev' || tool === 'rbridge' || tool === 'tbridge');
 cv.addEventListener('pointerdown', e => {
-  cv.setPointerCapture(e.pointerId);
+  if (e.isPrimary) ptrs.clear(); // the first finger down: forget a finger whose lift was lost (iPhone), or every tap after it is taken for a pinch
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 1) {
     if (isBuildTool() && e.button !== 1 && e.button !== 2) {
@@ -1788,6 +1789,12 @@ function endPtr(e) {
 }
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('lostpointercapture', endPtr);
+const ptrReset = () => { ptrs.clear(); gesture = null; };
+window.addEventListener('blur', ptrReset);
+document.addEventListener('visibilitychange', ptrReset);
+// iPhone Safari zooms the whole page on a pinch over the buttons (it does not heed user-scalable=no): stop that
+for (const k of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(k, e => e.preventDefault(), { passive: false });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => {
   e.preventDefault(); const w = s2w(e.clientX, e.clientY);
