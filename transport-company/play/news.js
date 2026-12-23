@@ -133,7 +133,7 @@ function openPaper(k) {
   el('paperEvery').checked = !n.off;
   el('paperBox').classList.remove('hide'); el('paperBody').scrollTop = 0; updateTop();
 }
-function closePaper() { el('paperBox').classList.add('hide'); speed = paperSpeed || 1; updateTop(); }
+function closePaper() { el('paperBox').classList.add('hide'); speed = el('pg') && !el('pg').classList.contains('hide') ? 0 : paperSpeed || 1; updateTop(); } // opened from 🏢 Your company: the game stays paused under the page
 
 (function paperDom() {
   const d = document.createElement('div'); d.id = 'paperBox'; d.className = 'screen hide';
@@ -182,13 +182,7 @@ function closePaper() { el('paperBox').classList.add('hide'); speed = paperSpeed
 })();
 
 // ☰ → 📰 Newspaper
-const newsOpenMenu = openMenu;
-openMenu = function () {
-  newsOpenMenu();
-  const g = panelEl.querySelector('.row.grid'); if (!g) return;
-  const b = document.createElement('button'); b.className = 'chip'; b.textContent = '📰 Newspaper'; b.onclick = () => openPaper();
-  g.insertBefore(b, g.children[1] || null);
-};
+// (the button is part of the menu itself, see openMenu in menu.js)
 
 const newsBack = window.onAndroidBack;
 window.onAndroidBack = () => { if (!el('paperBox').classList.contains('hide')) { closePaper(); return true; } return newsBack ? newsBack() : false; };

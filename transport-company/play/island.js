@@ -265,8 +265,10 @@ function rivalLandSpot() { // a 2 x 2 square of pieces with land, none of them y
   for (let py = 0; py < PLOTS - 1; py++) for (let px = 0; px < PLOTS - 1; px++) {
     const sq = [py * PLOTS + px, py * PLOTS + px + 1, (py + 1) * PLOTS + px, (py + 1) * PLOTS + px + 1];
     if (sq.some(p => ownsPlot(p) || plotNear(p) || plotLand(p) < 20 || rivalPlotsAll().some(q => Math.abs(q % PLOTS - p % PLOTS) <= 1 && Math.abs(((q / PLOTS) | 0) - ((p / PLOTS) | 0)) <= 1))) continue; // not next to you or another rival
-    const inds = G.inds.filter(d => sq.includes(plotOf(d.x, d.y)) && !IND[d.type].hub).length; if (inds < 4) continue;
-    const dist = Math.min(...G.land.own.map(o => Math.hypot(o % PLOTS - px - 0.5, ((o / PLOTS) | 0) - py - 0.5)));
+    const its = G.inds.filter(d => sq.includes(plotOf(d.x, d.y)) && !IND[d.type].hub); if (its.length < 4) continue;
+    let pairs = 0; // industries near enough to each other for a truck route: land with fewer than 3 such pairs counts as further away
+    for (const d of its) for (const e of its) { const m = Math.abs(e.x - d.x) + Math.abs(e.y - d.y); if (e !== d && m >= 10 && m <= 46 && prodsOf(IND[d.type]).some(c => truckCargos().includes(c) && IND[e.type].acc.includes(c))) pairs++; }
+    const dist = 3 - Math.min(3, pairs) + Math.min(...G.land.own.map(o => Math.hypot(o % PLOTS - px - 0.5, ((o / PLOTS) | 0) - py - 0.5)));
     if (!best || dist < best.dist) best = { sq, dist };
   }
   return best && best.sq;

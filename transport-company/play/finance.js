@@ -175,6 +175,18 @@ const VEH_KINDS = [
   { i: '✈️', n: 'Planes', line: true, of: l => (LINE[l.kind] || {}).i !== '🚢' },
 ];
 let vehTab = -1, vehSort = 'best';
+// a small picture of the vehicle itself (the loco of a train) in front of its name, the emoji if none can be drawn
+function vehIcon(r) {
+  let p = null;
+  try {
+    const v = r.v;
+    if (v) p = v.type === 'tag' ? trainPicUrl(modelOf(v), 0, v.cargo) : v.type === 'buss' ? busPicUrl(busOf(v), VT.buss.col) : v.type === 'sparv' ? tramPicUrl(tramOf(v)) : truckPicUrl(v.type, v.cargo, VT[v.type].col, cabOf(v));
+    else if (r.l) p = r.l.kind === 'ship' ? shipPicUrl(lineModelKey(r.l)) : planePicUrl(r.l.kind, lineModelKey(r.l));
+    else if (r.u) p = { u: metroPicUrl(r.u.model) };
+    else if (r.m) p = magPicUrl();
+  } catch (e) { p = null; }
+  return p && p.u ? `<img src="${p.u}" alt="" class="vicon">` : r.i;
+}
 function vehRows(k) {
   const K = VEH_KINDS[k];
   if (K.hist) return [];
@@ -207,7 +219,7 @@ function renderVehs() {
     ${due ? `<p class="neg" style="margin-top:4px">🔧 ${due} need${due === 1 ? 's' : ''} a repair within a year.</p>` : ''}</div>`;
   if (R.length > 1) h += `<div style="display:flex;gap:6px"><button data-f="best" class="${vehSort === 'best' ? 'on' : ''}" style="flex:1">⬆️ Best</button><button data-f="worst" class="${vehSort === 'worst' ? 'on' : ''}" style="flex:1">⬇️ Worst</button>${K.line ? '' : `<button data-f="fix" class="${vehSort === 'fix' ? 'on' : ''}" style="flex:1">🔧 Repair</button>`}</div>`;
   if (!R.length) h += `<div class="box"><p class="mut">${K.all ? 'No vehicles yet.' : K.mag ? 'No maglev trains yet. Build 🧲 guideway and 🚝 stations under Trains → 🧲 Maglev, and buy a train at a station.' : K.line ? `No ${K.n.toLowerCase()} yet. Build ${K.i === '🚢' ? 'a harbour' : 'an airport'} under Ports and buy one there.` : `No ${K.n.toLowerCase()} yet. Build a depot, two stations or stops, and buy one at the depot.`}</p></div>`;
-  h += R.map(r => `<button class="finrow" data-f="${r.v ? 'v' + r.v.id : r.m ? 'm' + r.m.id : r.u ? 'u' + r.u.id : 'l' + r.l.id}"><span>${r.i} ${esc(r.n)} ${CARGO[r.c] ? CARGO[r.c].i : ''}${r.fix ? `<br><small class="${r.fix.cls}">${r.fix.t}</small>` : ''}${r.st && !/repair|workshop/i.test(r.st) ? `<br><small class="mut">${esc(r.st)}</small>` : ''}</span><span style="text-align:right">${money(r.now)}<br><small class="mut">total ${fmt(r.all)}</small></span></button>`).join('');
+  h += R.map(r => `<button class="finrow" data-f="${r.v ? 'v' + r.v.id : r.m ? 'm' + r.m.id : r.u ? 'u' + r.u.id : 'l' + r.l.id}"><span>${vehIcon(r)} ${esc(r.n)} ${CARGO[r.c] ? CARGO[r.c].i : ''}${r.fix ? `<br><small class="${r.fix.cls}">${r.fix.t}</small>` : ''}${r.st && !/repair|workshop/i.test(r.st) ? `<br><small class="mut">${esc(r.st)}</small>` : ''}</span><span style="text-align:right">${money(r.now)}<br><small class="mut">total ${fmt(r.all)}</small></span></button>`).join('');
   const L = el('vList'); L.innerHTML = h;
   L.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
     const a = b.dataset.f;

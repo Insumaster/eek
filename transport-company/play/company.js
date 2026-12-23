@@ -468,8 +468,9 @@ function openHQ() {
         <button data-a="tmap" style="min-height:64px;font-size:17px;grid-column:1 / span 2">🗺️ Line map<br><small>all your lines – trains, buses, trucks, boats and planes</small></button>
         ${typeof CONTRACTS_ON !== 'undefined' && CONTRACTS_ON ? '' : '<!--'}<button data-a="ctr" style="min-height:64px;font-size:17px">📜 Contracts<br><small>${(G.contracts || []).filter(q => q.state === 'on').length} signed · ${(G.contracts || []).filter(q => q.state === 'offer').length} offers</small></button>${typeof CONTRACTS_ON !== 'undefined' && CONTRACTS_ON ? '' : '-->'}
         <button data-a="gst" style="min-height:64px;font-size:17px">📊 Goods<br><small>what each kind earns</small></button>
+        ${typeof openPaper === 'function' ? `<button data-a="paper" style="min-height:64px;font-size:17px${typeof CONTRACTS_ON !== 'undefined' && CONTRACTS_ON ? ';grid-column:1 / span 2' : ''}">📰 Newspaper<br><small>the news of each year</small></button>` : ''}
         <button data-a="badges" style="min-height:84px;font-size:17px;grid-column:1 / span 2">🏅 Badges<br><small>${(() => { const B = typeof BADGES !== 'undefined' ? BADGES : [], won = G.badges || {}, got = B.filter(b => won[b.id] != null); return `${got.length} of ${B.length} unlocked<span style="display:flex;gap:4px;justify-content:center;margin-top:4px">` + got.sort((a, b) => won[b.id] - won[a.id]).slice(0, 6).map(b => medalImg(b, 26)).join('') + '</span>'; })()}</small></button></div>${hqChartHtml()}`,
-      h: { tmap: () => openTransitMap(), ctr: () => openContracts(), gst: () => openGoodsStats(), veh: () => { closePageAll(); openVehicleList(); }, staff: () => openStaff(), ceo: () => openCEO(), props: () => openProps(), badges: () => openBadges(), chart: v => { hqChart = v; } },
+      h: { tmap: () => openTransitMap(), ctr: () => openContracts(), gst: () => openGoodsStats(), paper: () => openPaper(), veh: () => { closePageAll(); openVehicleList(); }, staff: () => openStaff(), ceo: () => openCEO(), props: () => openProps(), badges: () => openBadges(), chart: v => { hqChart = v; } },
     };
   });
 }

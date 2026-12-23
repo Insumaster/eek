@@ -102,11 +102,21 @@ function drawWireTile(x, y) {
 }
 
 // ---------- the locos, drawn in the world ----------
-function pantograph(cx, cy, a, z) {
+// ⚡ crackling sparks where a moving train's pantograph touches the wire
+function pantoSpark(p, seed) {
+  const t = performance.now() / 60 | 0, r = Math.abs(Math.sin((t + seed) * 12.9898) * 43758.5453 % 1);
+  if (r > 0.3) return;
+  ctx.fillStyle = 'rgba(170,215,255,0.35)'; ctx.beginPath(); ctx.arc(p.x, p.y, 2.5 + r * 8, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#f2faff'; ctx.lineWidth = 0.8; ctx.beginPath();
+  for (let k = 0; k < 3; k++) { let x = p.x, y = p.y, an = r * 60 + k * 2.1; ctx.moveTo(x, y); for (let j = 0; j < 2; j++) { x += Math.cos(an + j) * 2.6; y += Math.sin(an + j * 1.7) * 2.6 - 0.4; ctx.lineTo(x, y); } }
+  ctx.stroke();
+}
+function pantograph(cx, cy, a, z, mv) {
   const f = [Math.cos(a), Math.sin(a)], p0 = iso(cx - f[0] * 0.05, cy - f[1] * 0.05, z), p1 = iso(cx, cy, z + 5), p2 = iso(cx + f[0] * 0.05, cy + f[1] * 0.05, z);
   ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
   const t0 = iso(cx - f[0] * 0.06, cy - f[1] * 0.06, z + 5), t1 = iso(cx + f[0] * 0.06, cy + f[1] * 0.06, z + 5);
   ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y); ctx.stroke();
+  if (mv) pantoSpark(p1, (cx * 7.3 + cy * 13.1) | 0);
 }
 // 💧 white hydrogen tanks on the roof, with teal bands
 function h2Tanks(cx, cy, a, z, L) {
@@ -177,7 +187,7 @@ drawLoco = function (v, look) {
         for (let q = -0.14; q < 0.15; q += 0.07) sideQuad(cx, cy, a, 0.19, q, q + 0.04, 11, 14, shade(look.loco, 0.8));
       }
       for (const q of [-0.2, -0.12, 0.12, 0.2]) wheel(cx, cy, a, 0.2, q, 2.2, null);
-      if (look.panto) { const [x, y] = at(-0.12); pantograph(x, y, a, 16); if (look.shape === 'box') { const [x2, y2] = at(0.12); pantograph(x2, y2, a, 16); } }
+      if (look.panto) { const [x, y] = at(-0.12); pantograph(x, y, a, 16, v.state === 'moving'); if (look.shape === 'box') { const [x2, y2] = at(0.12); pantograph(x2, y2, a, 16, v.state === 'moving'); } }
       if (look.h2) h2Tanks(cx, cy, a, 16, 0.36);
       return;
     }
@@ -189,7 +199,7 @@ drawLoco = function (v, look) {
         () => { const [x, y] = at(hst ? 0.24 : 0.21); isoBox(x, y, a, hst ? 0.08 : 0.06, 0.2, 4, hst ? 6 : 10, hst ? look.loco : look.cab, look.roof); },
         ...(hst ? [() => { const [x, y] = at(0.29); isoBox(x, y, a, 0.04, 0.18, 4, 3.5, look.loco, look.roof); }] : []),
       ]);
-      if (look.panto) { const [x, y] = at(-0.12); pantograph(x, y, a, 14); }
+      if (look.panto) { const [x, y] = at(-0.12); pantograph(x, y, a, 14, v.state === 'moving'); }
       if (look.h2) { const [x, y] = at(-0.05); h2Tanks(x, y, a, 14, 0.3); }
       return;
     }
@@ -207,7 +217,7 @@ drawWagon = function (cx, cy, a, v, look, k) {
     for (let q = -0.2; q < 0.2; q += 0.08) sideQuad(cx, cy, a, 0.2, q, q + 0.05, 9.5, 12.5, look.win);
     if (look.twin && k === v.wagons) { // the second railcar of a Valley Twin: a cab at the back and a pantograph
       const [x, y] = off(cx, cy, a, -0.23); isoBox(x, y, a, 0.05, 0.2, 4, 10, look.cab, look.roof);
-      if (look.panto) { const [px, py] = off(cx, cy, a, 0.1); pantograph(px, py, a, 14); }
+      if (look.panto) { const [px, py] = off(cx, cy, a, 0.1); pantograph(px, py, a, 14, v.state === 'moving'); }
     }
     if (look.h2 && look.twin) h2Tanks(cx, cy, a, 14, 0.3);
     return;

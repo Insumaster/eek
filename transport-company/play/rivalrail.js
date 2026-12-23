@@ -73,7 +73,7 @@ function rrBuild(P) {
     if (G.money < P.cost) return false;
     const A = rrStation(P.A), B = rrStation(P.B);
     railCommit(P.tiles, true, true);
-    undoSnap = null; hideUndo(); // the rival's track is not yours to undo (and your last undo would take it away)
+    hideUndo(); // the rival's track is not yours to undo (and your last undo would take it away)
     // the depot: in line just west of station A, facing it
     const di = idx(P.A.x - 1, P.A.y);
     spend(COST.depot + (G.terrain[di] === 2 ? COST.trees : 0)); if (G.terrain[di] === 2) G.terrain[di] = 0;

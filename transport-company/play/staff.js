@@ -117,9 +117,7 @@ function openStaff() {
     return {
       html: `<div class="row muted">Managers make the company better. Each one is paid a wage and gets better with the years. The head office has room for <b>${places}</b> (a bigger head office gives more room: steps 4, 7 and 10).</div>
       ${staffL4Free() > 0 ? `<div class="row acc">🎓 You have more offices than jobs: ${staffL4Free()} of your managers can take a 4th course (level 4).</div>` : ''}
-      ${L.map(card).join('') || '<div class="box"><p class="mut">No staff yet.</p></div>'}
-      ${typeof capHtml === 'function' ? capHtml() : ''}
-      ${typeof crewHtml === 'function' ? crewHtml() : ''}
+      ${L.filter(q => q.role === 'assistant').map(card).join('') || '<div class="box"><p class="mut">No staff yet.</p></div>'}
       <div class="row"><b>Hire${free > 0 ? ` – ${free} place${free === 1 ? '' : 's'} free` : ''}</b></div>
       ${places === 0 ? '<div class="row neg">Place your head office first.</div>' : free <= 0 ? '<div class="row neg">The head office is full – upgrade it under 🏠 Properties for more room.</div>' : ''}
       ${hasAsst ? '' : '<div class="row acc">🗂️ First hire an assistant – the assistant finds the applicants for every other job.</div>'}
@@ -127,7 +125,10 @@ function openStaff() {
       ${hasAsst && found.length && H.top && found.some(c => c.role === H.top) ? `<div class="row acc">🗂️ ${esc(asst.name)}: “I think you need a ${STAFF[H.top].i} ${STAFF[H.top].n} – ${esc(H.why)}.”</div>` : ''}
       <div class="list">${(hasAsst ? found.map((c, k) => [c, 'h:' + H.list.indexOf(c)]) : staffApplicants('assistant').map((c, k) => [c, 'assistant:' + k])).map(([c, v]) => { const r = c.role, S = STAFF[r], full = (r !== 'assistant' && free <= 0) || !staffAfford(staffWage(c)).ok; return `<button data-a="hire" data-v="${v}" ${full || places === 0 ? 'disabled style="opacity:.5"' : ''} style="display:flex;gap:8px;align-items:center;text-align:left"><img src="${faceUrl(c.face, 2)}" style="width:36px;height:40px;image-rendering:pixelated;border-radius:3px"><span style="flex:1"><b>${S.i} ${S.n}</b>${r === (H && H.top) ? ' <small class="acc">👍 recommended</small>' : ''}${c.level > 1 ? ' <small class="acc">⭐ level ' + c.level + '</small>' : ''}<br><small class="muted">${esc(c.name)} · ${S.d(c.level)}</small></span><span>${fmt(staffWage(c))}/yr</span></button>`; }).join('')}</div>
       ${!hasAsst ? '' : hunting ? `<div class="row muted">🔎 ${esc(asst.name)} is looking for staff – ready in ${Math.max(1, Math.ceil(H.ready - G.day))} day${Math.ceil(H.ready - G.day) <= 1 ? '' : 's'}.</div>`
-        : staffNeeds().length ? `<button class="chip on" data-a="hunt" ${staffAfford(staffNextWage()).ok ? '' : 'disabled style="opacity:.5"'}>🔎 ${found.length ? 'Search again' : 'Ask ' + esc(asst.name) + ' to find staff'} (${HUNT_DAYS[asst.level]} days)</button>` : '<div class="row muted">Every job is filled.</div>'}`,
+        : staffNeeds().length ? `<button class="chip on" data-a="hunt" ${staffAfford(staffNextWage()).ok ? '' : 'disabled style="opacity:.5"'}>🔎 ${found.length ? 'Search again' : 'Ask ' + esc(asst.name) + ' to find staff'} (${HUNT_DAYS[asst.level]} days)</button>` : '<div class="row muted">Every job is filled.</div>'}
+      ${L.filter(q => q.role !== 'assistant').map(card).join('')}
+      ${typeof capHtml === 'function' ? capHtml() : ''}
+      ${typeof crewHtml === 'function' ? crewHtml() : ''}`,
       h: {
         hire: v => { const [r, k] = v.split(':'); if (!staffPlaces()) return toast('Place your head office first'); if (r !== 'assistant' && !staffList().some(s => s.role === 'assistant')) return toast('🗂️ Hire an assistant first'); if (r !== 'assistant' && staffUsed() >= staffPlaces()) return toast('No room – upgrade the head office'); const c = r === 'h' ? (staffHunt() || { list: [] }).list[+k] : staffApplicants(r)[+k || 0]; if (!c || staffList().some(s => s.role === c.role)) return; const af = staffAfford(staffWage(c)); if (!af.ok) return toast('💶 ' + af.why, 5000); c.hired = G.day - (c.level - 1) * 5 * 360; staffList().push(c); toast(`👥 ${c.name} is your new ${STAFF[c.role].n}!`); },
         hunt: () => { if (!staffList().some(s => s.role === 'assistant')) return; const af = staffAfford(staffNextWage()); if (!af.ok) return toast('💶 ' + af.why, 5000); G.staffHunt = staffHuntMake(); const a = staffList().find(s => s.role === 'assistant'); toast(`🔎 ${esc(a.name)} starts looking – back in ${HUNT_DAYS[a.level]} days`, 3500); },

@@ -112,7 +112,8 @@ function waterWay(a, b) { // tiles of water from the dock of harbour a to the do
 let shipWay = L => { const a = hubOf(L.at === 'a' ? L.a : L.b), b = hubOf(L.at === 'a' ? L.b : L.a); return a && b ? waterWay(a, b) : null; };
 // a sea trip is paid and timed by how far the ship really sails
 const boatLineSteps = lineSteps;
-function shipSteps(L) { if (L.kind === 'ship' && !G.world && G.land) { const w = shipWay(L); if (w) return Math.max(1, Math.round(w.length / 128 * 10) / 10); } return null; }
+const SHIP_MIN = 48; // paid for every tile it sails, at least this many
+function shipSteps(L) { if (L.kind === 'ship' && !G.world && G.land) { const w = shipWay(L); if (w) return Math.max(SHIP_MIN, w.length) / SEA_TILES; } return null; }
 // buying: there must be water all the way, and the boat must be able to carry what was picked
 const boatBuyLine = buyLine;
 buyLine = function (from, toRef, kind, cargo, model) {

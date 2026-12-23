@@ -50,6 +50,7 @@ button:disabled{background:var(--panel);color:var(--muted)}
 #panel .row{margin:5px 0;line-height:1.35}
 #panel .big{display:block;width:100%;margin-top:10px;padding:10px;background:var(--gold)}
 #panel .chip{padding:4px 9px;margin:2px 2px;font-size:14px}
+#panel .mgrp{margin:8px 0 3px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}#panel .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#panel .mgrid .chip{margin:0;padding:6px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#panel .mgrid.m3{grid-template-columns:1fr 1fr 1fr}#panel .mgrid:empty,#panel .mgrid:empty+*{display:none}
 #panel .grid{display:flex;flex-wrap:wrap;gap:4px}
 #panel .muted{color:var(--muted);font-size:13px}
 #panel .list button{display:flex;width:100%;justify-content:space-between;margin:3px 0;text-align:left}
@@ -100,6 +101,7 @@ button:disabled{background:var(--panel);color:var(--muted)}
 .fintab td{padding:3px 0;text-align:right}.fintab td:first-child,.fintab th:first-child{text-align:left}.fintab tr.sum td{border-top:2px solid var(--border);padding-top:5px}
 .finrow{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:14px;min-height:44px;flex-shrink:0;height:auto;padding-top:6px;padding-bottom:6px}
 .finrow small{font-size:11px}
+.vicon{height:22px;width:60px;object-fit:contain;object-position:left;vertical-align:middle;image-rendering:pixelated;margin-right:4px}
 .vtabs{flex-wrap:wrap;gap:3px}.vtabs button{flex:1 0 calc(25% - 3px);display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 1px}.vtabs b{font-size:18px;font-weight:400}.vtabs small{font-size:10px;white-space:nowrap}
 .finchart{display:flex;gap:3px;height:150px;align-items:stretch}
 .trainpic{overflow-x:auto;padding:4px 0;margin:2px 0;background:linear-gradient(#2a4a32,#1f3327)}.trainpic img{display:block;height:auto;max-width:100%;image-rendering:pixelated;margin:0 auto}
@@ -139,7 +141,7 @@ input.name:focus{background:var(--hi)}
 #undoBtn{position:fixed;left:12px;left:max(12px, env(safe-area-inset-left));bottom:calc(var(--ui-h, 80px) + 8px);z-index:5;min-height:44px;padding:0 14px;font-weight:bold;background:var(--panel);border:2px solid var(--accent);border-bottom-width:4px}
 #undoBtn.hide{display:none}
 @media (max-width:420px){body.hasmetro #undoBtn{bottom:calc(var(--ui-h, 80px) + 62px)}}
-#undoBtn i{font-style:normal;opacity:.6;font-size:12px;margin-left:4px}
+#undoBtn i{font-style:normal;font-size:17px;margin-left:7px}
 #compass:active{margin-top:0;border-bottom-width:2px}
 #cmpNeedle{position:relative;width:10px;height:28px;transition:transform .3s}
 #cmpNeedle:before{content:'';position:absolute;left:0;top:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:14px solid var(--bad)}
@@ -176,7 +178,7 @@ input.name:focus{background:var(--hi)}
 </div>
 <div id="toast"></div>
 
-<button id="undoBtn" class="hide" title="Undo the last build">↩️ Undo <i></i></button>
+<button id="undoBtn" class="hide" title="Undo the last build">↩️<i></i></button>
 <div id="rot"><button id="seeBtn" title="See through houses and trees">👻</button><button id="rotR" title="Turn the world right">⟳</button><button id="compass" title="North – tap to turn north up"><div id="cmpNeedle"><span id="cmpN">N</span></div></button></div>
 
 <!-- Start page -->
@@ -362,6 +364,9 @@ input.name:focus{background:var(--hi)}
 <script src="climate.js"></script>
 <script src="vcap.js"></script>
 <script src="hubs.js"></script>
+<script src="stationlook.js"></script>
+<script src="boatdepot.js"></script>
+<script src="civicfreight.js"></script>
 <script src="store.js"></script>
 <script src="playtest.js"></script>
 <script src="web.js"></script>

@@ -1,7 +1,7 @@
 'use strict';
 // ===================== Pixel Transport Company =====================
 const N = 384, TS = 32, TW = 64, TH = 32, OX = N * TW / 2;
-const GAME_NAME = "Pixel Transport Company", VERSION = "beta 0.43", BUILD = "2026-12-16", STUDIO = "PIXEL GAMES by EEK";
+const GAME_NAME = "Pixel Transport Company", VERSION = "beta 0.45", BUILD = "2026-12-23", STUDIO = "PIXEL GAMES by EEK";
 const TOWNS_PER_MAP = 10; // a 128 x 128 map
 const bigList = l => l.concat(typeof regionExtra === 'function' ? regionExtra() : []); // 20 industries per map: the 15 of the region and 5 more
 const SAVE_KEY = 'ptc_slot_', META_KEY = 'ptc_meta_', SAVE_VERSION = 1, SLOTS = 3;
@@ -614,6 +614,7 @@ function stationSprites(st, tx = st.x, ty = st.y) {
   if (st.kind === 'central') return centralSprites(st, tx, ty, base);
   if (st.net === 'road') {
     const hz = roadHoriz(st.x, st.y) !== flip;
+    if (st.civic) return out; // the loading bay outside a market square or store: nothing is built
     if (st.kind === 'goods') { out.push({ d: base + 0.05, s: goodsYardSprite(hz) }); return out; }
     out.push({ d: base + 0.05, s: sprite('rs' + (hz ? 1 : 0), TW + 8, 90, 90 - TH / 2 - 4, g => {
       const [x0, y0, x1, y1] = hz ? [-0.2, 0.3, 0.2, 0.42] : [0.3, -0.2, 0.42, 0.2]; // on the sidewalk beside the road
@@ -1587,6 +1588,7 @@ function render(dtReal) {
     ctx.lineWidth = 3 / cam.z;
     const skip = pick.a ? pick.a.id : -1, mark = pick.a || pick.depot;
     for (const s of G.stations) if (s.net === net && s.id !== skip && stationFor(s, pick.cargo)) for (const ti of (s.tiles || [idx(s.x, s.y)])) { quadPath(ti % N, (ti / N) | 0, ti % N + 1, ((ti / N) | 0) + 1); ctx.strokeStyle = `rgba(255,220,80,${a})`; ctx.stroke(); }
+    if (typeof civicPickDraw === 'function') civicPickDraw(a);
     quadPath(mark.x, mark.y, mark.x + 1, mark.y + 1); ctx.strokeStyle = '#6cf'; ctx.stroke();
   }
   if (moveQueue.length) {
@@ -1650,18 +1652,19 @@ function render(dtReal) {
     ctx.font = `bold ${Math.round(10 / Math.min(1, cam.z))}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const s of G.stations) {
       const B = stBadge(s), n = B ? B.n : 0; // connected stations show one number
-      if (!n) continue;
+      if (!n || (typeof metroUnder === 'function' && metroUnder() && B.metro)) continue; // the underground view shows the number by the metro station
       const t = String(n), w = ctx.measureText(t).width + 8, p = iso(B.x + 0.5, B.y + 0.5, 30), hgt = 14 / Math.min(1, cam.z);
-      for (const q of G.towns) { const L = q._lb; if (L && Math.abs(p.x - L.x - L.w / 2) < (w + L.w) / 2 && Math.abs(p.y - L.y - L.h / 2) < (hgt + L.h) / 2) p.y = L.y - hgt / 2 - 3; } // not behind a town name
+      p.y = overSigns(p.x, p.y, w, hgt); // not behind a name
       ctx.fillStyle = s.own && G.rival ? rivalOf(s).col : 'rgba(20,20,20,.82)'; rrect(p.x - w / 2, p.y - hgt / 2, w, hgt, 4); ctx.fill(); // the rival's stops in its colour
       ctx.fillStyle = s.own ? '#fff' : '#ffe680'; ctx.fillText(t, p.x, p.y + 0.5);
     }
   }
   // town names, a little above each town
+  const signs = [];
   ctx.font = `bold ${Math.round(12 / Math.min(1, cam.z))}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const t of G.towns) {
     const p = iso(t.x + 0.5, t.y + 0.5, 70), w = ctx.measureText(t.name).width + 14, h = 18 / Math.min(1, cam.z);
-    t._lb = { x: p.x - w / 2, y: p.y - h / 2, w, h };
+    t._lb = { x: p.x - w / 2, y: p.y - h / 2, w, h }; signs.push(t._lb);
     ctx.fillStyle = 'rgba(20,24,40,.85)'; rrect(t._lb.x, t._lb.y, w, h, 5); ctx.fill();
     ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 1.5 / Math.min(1, cam.z); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillText(t.name, p.x, p.y + 0.5);
@@ -1670,12 +1673,13 @@ function render(dtReal) {
   if (cam.z > 0.45) {
     ctx.font = `bold ${Math.round(10 / Math.min(1, cam.z))}px system-ui,sans-serif`;
     for (const d of visInds) {
-      const h0 = indSz(d) / 2, p = iso(d.x + h0, d.y + h0, 58), txt = IND[d.type].i + ' ' + d.name, w = ctx.measureText(txt).width + 12, hh = 16 / Math.min(1, cam.z);
+      const h0 = indSz(d) / 2, p = iso(d.x + h0, d.y + h0, 58), txt = IND[d.type].i + ' ' + d.name, w = ctx.measureText(txt).width + 12, hh = 16 / Math.min(1, cam.z); signs.push({ x: p.x - w / 2, y: p.y - hh / 2, w, h: hh });
       ctx.fillStyle = 'rgba(40,28,12,.85)'; rrect(p.x - w / 2, p.y - hh / 2, w, hh, 4); ctx.fill();
       ctx.strokeStyle = '#e0a020'; ctx.lineWidth = 1.2 / Math.min(1, cam.z); ctx.stroke();
       ctx.fillStyle = '#ffe6b0'; ctx.fillText(txt, p.x, p.y + 0.5);
     }
   }
+  signBoxes = signs;
   // floating texts
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (let k = fxs.length - 1; k >= 0; k--) {
@@ -1721,6 +1725,12 @@ function frame(t) {
   if (G) { try { render(dt); } catch (e) { try { ctx.setTransform(1, 0, 0, 1, 0, 0); } catch (x) { } gameError(e, 'the map'); } }
   topTimer += dt; if (topTimer > 0.25) { topTimer = 0; updateTop(); }
   panelTimer += dt; if (panelTimer > 0.6) { panelTimer = 0; if (panelLive) refreshPanel(); }
+}
+// where the names of towns and industries were drawn last; a number on the map moves up above them
+let signBoxes = [];
+function overSigns(x, y, w, h) {
+  for (let k = 0; k < 3; k++) { const L = signBoxes.find(q => Math.abs(x - q.x - q.w / 2) < (w + q.w) / 2 && Math.abs(y - q.y - q.h / 2) < (h + q.h) / 2); if (!L) break; y = L.y - h / 2 - 3; }
+  return y;
 }
 function updateTop() {
   if (!G) return;
@@ -1824,7 +1834,8 @@ function onTap(sxp, syp) {
     return;
   }
   if (pick) {
-    const st = stationAt(t.x, t.y), net = pick.depot.net, what = net === 'rail' ? 'train station 🚉' : net === 'tram' ? 'tram stop 🚊' : pick.cargo === 'pass' ? 'bus stop 🚏' : 'goods yard 📦';
+    const cs = !stationAt(t.x, t.y) && typeof civicPickStop === 'function' ? civicPickStop(t.x, t.y) : null; if (cs && cs.bad) return; // 🛍️ a market square or department store: its own loading bay
+    const st = stationAt(t.x, t.y) || cs, net = pick.depot.net, what = net === 'rail' ? 'train station 🚉' : net === 'tram' ? 'tram stop 🚊' : pick.cargo === 'pass' ? 'bus stop 🚏' : 'goods yard 📦';
     if (!st || st.net !== net || (pick.a && st.id === pick.a.id) || !stationFor(st, pick.cargo)) { toast('Tap a ' + (net === 'rail' ? (pick.cargo === 'pass' ? 'passenger station 🚉' : 'freight station 🏗️') : what) + ' (flashing)'); return; }
     pick.stops = pick.stops || []; pick.stops.push(st); pick.a = st;
     const word = net === 'rail' ? 'station' : 'stop';
@@ -2046,6 +2057,7 @@ function openTown(t) {
       <div class="row">Population: <b>${townPop(t).toLocaleString('en-US')}</b> <span class="muted">of at most ${t.cap.toLocaleString('en-US')}</span></div>
       <div class="row">${[1, 2, 3, 4, 5].map(l => { const n = t.houses.filter(i => !civicAt(t, i) && levelOf(t, i) === l).length; return n ? `${LV_NAME[l]}: <b>${n}</b>` : ''; }).filter(Boolean).join(' · ')}</div>
       ${Object.keys(t.civic).length ? `<div class="row">${Object.values(t.civic).map(c => CIVIC[c].i + ' ' + CIVIC[c].n).join(' · ')}</div>` : ''}
+      ${typeof civicFreightHtml === 'function' ? civicFreightHtml(t) : ''}
       <div class="row">Stations: ${sts.map(s => s.name).join(', ') || 'None yet'}</div>
       <div class="row muted">Towns that are served regularly grow faster. Houses grow bigger the closer they are to a passenger station: towers next to it, cottages at the edge. Towns with many houses accept goods.</div>`,
       h: { ren: () => askTownName(t) },

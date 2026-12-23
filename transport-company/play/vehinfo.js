@@ -33,7 +33,7 @@ const WIKI = {
   cruise: ['Cruise_ship', 'Cruise ships are floating hotels: the trip itself is the holiday.'],
   hydrofoil: ['Hydrofoil', 'A hydrofoil lifts its hull out of the water on wings under it, and skims along fast.'],
   plane: ['Airliner', 'Airliners fly passengers and light freight between airports.'],
-  propliner: ['Propeller', 'Early airliners had propellers driven by piston engines.'],
+  propliner: ['Propeller_(aeronautics)', 'Early airliners had propellers driven by piston engines.'],
   regional: ['Regional_jet', 'Regional jets are small jet airliners for short and medium trips.'],
   jet: ['Jet_airliner', 'Jet airliners from the 1960s flew higher, faster and further than any plane before.'],
 };

@@ -73,7 +73,17 @@ function metroBuild(x, y, dep) {
   list.push(s); occ[i] = { k: 'u', id: s.id, dep: !!dep }; metroWants();
   recalcCatchments(); redrawAround(x, y); fx(x, y, '-' + fmt(cost), '#ff9a8a'); metroHubs();
   toast(dep ? t('🏚️ {n} is built. Make a 🧵 Line, then buy trains here', { n: esc(name) }) : t('Ⓜ️ {n} is built', { n: esc(name) }), 3000);
+  if (!dep) metroAskName(s);
   if (kind) nextMove();
+}
+// A new metro station is named like train stations and bus stops: the stations and harbours close by come first.
+function metroAskName(s) {
+  const d = (x, y) => Math.max(Math.abs(x - s.x), Math.abs(y - s.y)), T = q => (q.tiles && q.tiles.length ? q.tiles : [idx(q.x, q.y)]).map(i => [i % N, (i / N) | 0]);
+  const near = [...G.stations.filter(q => !q.own).map(q => [Math.min(...T(q).map(([x, y]) => d(x, y))), q.name]),
+    ...G.inds.filter(q => IND[q.type] && IND[q.type].hub).map(q => [d(q.x, q.y), q.name])].filter(q => q[0] <= 4).sort((p, q) => p[0] - q[0]).map(q => q[1]);
+  const names = [...new Set(near)].filter(n => !metroData().st.some(q => q !== s && q.name === n)), own = s.name;
+  askName(s, 'Name your station', () => [...names, own, ...nameIdeas(s).filter(n => n !== own && !names.includes(n))]);
+  if (names.length) $('#nmInput').value = names[0];
 }
 const metroBuildU = undoable((...a) => metroBuild(...a));
 const openMetroAt = o => o.dep ? openMetroDepot(metroDep(o.id)) : openMetroStation(metroSt(o.id));
@@ -96,7 +106,7 @@ rebuildOcc = function () { metroOcc(); if (!G.metro) return; metroWants(); for (
 const metroCatch = recalcCatchments;
 recalcCatchments = function () { metroCatch(); if (G.metro) for (const s of G.metro.st) catchment(s); };
 const metroCap = cargoCap;
-cargoCap = function (s) { return s.net === 'metro' ? 500 : metroCap(s); };
+cargoCap = function (s) { return s.net === 'metro' ? 300 : metroCap(s); };
 // undo
 const metroSnap = takeUndoSnap;
 takeUndoSnap = function () { const s = metroSnap(); s.metro = G.metro ? { st: G.metro.st.map(q => Object.assign({}, q)), dep: deepCopy(G.metro.dep), ln: deepCopy(G.metro.ln) } : null; s.metroTr = G.metro ? G.metro.tr.length : 0; return s; };
@@ -105,9 +115,10 @@ undoBlocked = function (s) { return (G.metro ? G.metro.tr.length : 0) > s.metroT
 const metroUndo = doUndo;
 doUndo = function () {
   const s = undoSnap, ok = s && G && s.game === G && !undoBlocked(s); metroUndo(); if (!ok || !G.metro) return;
+  const was = {}; for (const L of G.metro.ln) was[L.id] = L.stops.slice();
   Object.assign(G.metro, s.metro || { st: [], dep: [], ln: [] }); metroDraft = null;
   G.metro.tr = G.metro.tr.filter(q => metroLn(q.ln));
-  for (const q of G.metro.tr) { const n = metroLn(q.ln).stops.length; if (q.at >= n || q.dest >= n || metroLn(q.ln).ring !== !!q.ring) metroToDepot(q); } // the line is shorter again: start over from the depot
+  for (const L of G.metro.ln) metroRemap(L, was[L.id] || L.stops); // a station that is gone again: its trains start over from the depot
   rebuildOcc(); recalcCatchments(); metroHubs(); redrawAll();
 };
 $('#undoBtn').onclick = doUndo;
@@ -125,7 +136,35 @@ function metroWay(L, i, j) {
   else for (let k = i; k > j; k--) out = metroJoin(out, metroLeg(S[k - 1], S[k]).reverse());
   return out;
 }
-const metroDepWay = L => metroLeg(metroDep(L.dep), metroSt(L.stops[L.dj]));
+// the depot's track joins the line where it passes nearest the depot: at a station or in the tunnel between two.
+// k = the stretch (from stop k to the next), p = the place (a tile), n = tiles from the depot
+function metroJoinAt(q, S, ring) {
+  let best = null; const n = S.length, m = ring ? n : n - 1, mid = (v, a, b) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v));
+  if (n < 2) return { k: 0, p: S[0], n: metroDist(q, S[0]) };
+  for (let k = 0; k < m; k++) {
+    const a = S[k], b = S[(k + 1) % n], c = { x: b.x, y: a.y };
+    for (const [u, v] of [[a, c], [c, b]]) { const p = { x: mid(q.x, u.x, v.x), y: mid(q.y, u.y, v.y) }, d = metroDist(q, p); if (!best || d < best.n) best = { k, p, n: d }; }
+  }
+  return best;
+}
+const metroJoinOf = L => metroJoinAt(metroDep(L.dep), metroStops(L), L.ring);
+const metroDepWay = (L, J = metroJoinOf(L)) => metroLeg(metroDep(L.dep), J.p);
+// the stretch k from its start to the place p, and from p to its end
+function metroPart(L, J) {
+  const S = metroStops(L), a = S[J.k], b = S[(J.k + 1) % S.length], p = J.p, P = [p.x + 0.5, p.y + 0.5], before = p.y === a.y, c = [b.x + 0.5, a.y + 0.5], A = [a.x + 0.5, a.y + 0.5], B = [b.x + 0.5, b.y + 0.5];
+  const clean = w => w.filter((q, i) => !i || q[0] !== w[i - 1][0] || q[1] !== w[i - 1][1]);
+  return { to: clean(before ? [A, P] : [A, c, P]), from: clean(before ? [P, c, B] : [P, B]) };
+}
+const metroPtsLen = w => { let n = 0; for (let k = 1; k < w.length; k++) n += Math.abs(w[k][0] - w[k - 1][0]) + Math.abs(w[k][1] - w[k - 1][1]); return n; };
+function metroOut(L) { // out of the depot: to the next station (on a ring always forwards, else the nearest)
+  const J = metroJoinOf(L), W = metroPart(L, J), n = L.stops.length, dep = metroDepWay(L, J), back = metroPtsLen(W.to), on = metroPtsLen(W.from);
+  if (!back) return { to: J.k, pts: dep }; // the track ends at a station
+  return L.ring || on <= back ? { to: (J.k + 1) % n, pts: metroJoin(dep, W.from) } : { to: J.k, pts: metroJoin(dep, W.to.slice().reverse()) };
+}
+function metroHome(L, at) { // from the stop at to the depot
+  const J = metroJoinOf(L), W = metroPart(L, J), home = metroDepWay(L, J).reverse(), way = k => at === k ? [] : metroWay(L, at, k);
+  return L.ring || at <= J.k ? metroJoin(metroJoin(way(J.k), W.to), home) : metroJoin(metroJoin(way(J.k + 1), W.from.slice().reverse()), home);
+}
 const metroWhole = (S, ring) => { let o = []; for (let k = 1; k < S.length; k++) o = metroJoin(o, metroLeg(S[k - 1], S[k])); return ring ? metroJoin(o, metroLeg(S[S.length - 1], S[0])) : o; };
 const metroLineLen = (S, ring) => { let n = 0; for (let k = 1; k < S.length; k++) n += metroDist(S[k - 1], S[k]); return ring ? n + metroDist(S[S.length - 1], S[0]) : n; };
 const metroMax = L => L.ring ? L.stops.length * 2 : (L.stops.length - 1) * 2;
@@ -135,17 +174,35 @@ let metroDraft = null; // { stops: [ids], ring, ln: the line that is made longer
 function metroDrafting() { if (metroDraft && tool !== 'mtline' && !panelEl.classList.contains('open')) metroDraft = null; return !!metroDraft; }
 function metroPlan(d) {
   const S = d.stops.map(metroSt), L = metroLn(d.ln), len = metroLineLen(S, d.ring), old = L ? metroLineLen(metroStops(L), L.ring) : 0;
-  let dep = null, dj = 0, dl = 0;
-  if (!L) { let b = 1e9; for (const q of metroData().dep) S.forEach((s, k) => { const n = metroDist(q, s); if (n < b && metroCityAt(q.x, q.y) === metroCityAt(s.x, s.y)) { b = n; dep = q; dj = k; } }); dl = dep ? b : 0; }
-  return { S, len, dep, dj, dl, cost: (len - old + dl) * COST.mttun };
+  let dep = null, join = null, dl = 0;
+  if (!L) { if (S.length) for (const q of metroData().dep) { if (metroCityAt(q.x, q.y) !== metroCityAt(S[0].x, S[0].y)) continue; const J = metroJoinAt(q, S, d.ring); if (!join || J.n < join.n) { dep = q; join = J; } } dl = join ? join.n : 0; }
+  return { S, len, dep, join, dl, cost: (len - old + dl) * COST.mttun };
+}
+// where a new station adds the least tunnel: before the first, after the last or between two
+function metroInsertAt(S, s, ring) {
+  const n = S.length; let best = n, cost = ring ? Infinity : metroDist(S[n - 1], s);
+  if (!ring && metroDist(S[0], s) < cost) { best = 0; cost = metroDist(S[0], s); }
+  for (let k = 0; k < (ring ? n : n - 1); k++) { const a = S[k], b = S[(k + 1) % n], c = metroDist(a, s) + metroDist(s, b) - metroDist(a, b); if (c < cost) { best = k + 1; cost = c; } }
+  return best;
+}
+// the trains keep going to the same stations when stops are put in or taken out (by their ids)
+function metroRemap(L, old) {
+  for (const q of G.metro.tr) if (q.ln === L.id) {
+    let ok = !!q.ring === !!L.ring;
+    for (const f of ['at', 'from', 'dest']) if (typeof q[f] === 'number') { const v = L.stops.indexOf(old[q[f]]); if (v < 0) ok = false; else q[f] = v; }
+    if (!ok) metroToDepot(q);
+  }
 }
 function metroDraftTap(s) {
   const d = metroDraft || (metroDraft = { stops: [], ring: false, ln: null }), L = metroLn(d.ln), a = metroSt(d.stops[0]);
-  if (d.ring) toast(t('The line is a ring – take back the last step to change it'));
-  else if (d.stops.length > 2 && s === a) d.ring = true;
-  else if (d.stops.includes(s.id)) { if (s.id === d.stops[d.stops.length - 1] && d.stops.length > (L ? L.stops.length : 0)) d.stops.pop(); else toast(t('This station is on the line already')); }
+  const add = L && d.add; // a line that is there already: each new station goes in where the tunnel gets shortest
+  if (add && add.length && s.id === add[add.length - 1]) { add.pop(); d.stops.splice(d.stops.indexOf(s.id), 1); }
+  else if (d.ring && !(L && L.ring)) toast(t('The line is a ring – take back the last step to change it'));
+  else if (d.stops.length > 2 && s === a && !d.ring) d.ring = true;
+  else if (d.stops.includes(s.id)) toast(t('This station is on the line already'));
   else if (d.stops.length >= METRO_STOPS) toast(t('A line can have {n} stations at most', { n: METRO_STOPS }));
   else if (a && metroCityAt(s.x, s.y) !== metroCityAt(a.x, a.y)) toast(t('All stations of a line must be in the same city'));
+  else if (add) { d.stops.splice(metroInsertAt(d.stops.map(metroSt), s, d.ring), 0, s.id); add.push(s.id); }
   else d.stops.push(s.id);
   openMetroDraft();
 }
@@ -155,12 +212,12 @@ function openMetroDraft() {
     const p = metroPlan(d), L = metroLn(d.ln), changed = !L || d.stops.length > L.stops.length || d.ring !== L.ring, ok = d.stops.length > 1 && (L || p.dep) && changed && G.money >= p.cost;
     return {
       html: `<h3>🧵 ${L ? esc(L.name) : t('New metro line')}</h3>
-      <div class="row muted">${t('Tap the stations in the order the trains should stop. Tap the first one again to make a ring.')}</div>
+      <div class="row muted">${L ? t('Tap new stations. Each one goes in where it adds the least tunnel – between two stations or at an end.') : t('Tap the stations in the order the trains should stop. Tap the first one again to make a ring.')}</div>
       ${d.stops.length ? `<div class="row"><b>${p.S.map(s => esc(s.name)).join(' → ')}${d.ring ? ' ↺' : ''}</b></div>` : ''}
       ${d.stops.length > 1 ? `<div class="row">${t('Tunnel: {n} tiles', { n: p.len })}${p.dl ? ' · ' + t('to {d}: {n} tiles', { d: esc(p.dep.name), n: p.dl }) : ''}</div>` : ''}
       ${!L && !p.dep ? `<div class="row neg">${t('Build a 🏚️ Depot in the city first – the trains are bought there.')}</div>` : ''}
       <div class="row grid">${changed && d.stops.length ? `<button class="chip" data-a="undo">↩️ ${t('Take back')}</button>` : ''}<button class="chip on" data-a="ok" ${ok ? '' : 'disabled style="opacity:.5"'}>⛏️ ${t('Dig the line – {p}', { p: fmt(p.cost) })}</button></div>`,
-      h: { undo: () => { if (d.ring) d.ring = false; else d.stops.pop(); }, ok: () => metroDigU() },
+      h: { undo: () => { if (d.ring && !(L && L.ring)) d.ring = false; else if (L && d.add) { if (d.add.length) d.stops.splice(d.stops.indexOf(d.add.pop()), 1); } else d.stops.pop(); }, ok: () => metroDigU() },
     };
   }, true);
 }
@@ -168,9 +225,9 @@ function metroDig() {
   const d = metroDraft; if (!d || d.stops.length < 2) return; const p = metroPlan(d), M = metroData(); let L = metroLn(d.ln);
   if (!L && !p.dep) return; if (G.money < p.cost) return toast('Not enough money! Need ' + fmt(p.cost));
   spend(p.cost);
-  if (L) { L.stops = d.stops.slice(); L.ring = d.ring; }
-  else { let k = 1; while (M.ln.some(q => q.name === 'Metro ' + k)) k++; L = { id: G.nextId++, name: 'Metro ' + k, col: METRO_COLS.find(c => !M.ln.some(q => q.col === c)) || METRO_COLS[M.ln.length % METRO_COLS.length], stops: d.stops.slice(), ring: d.ring, dep: p.dep.id, dj: p.dj, built: G.day }; M.ln.push(L); if (G.lineNames) delete G.lineNames['metro:' + L.id]; }
-  const s = p.S[p.S.length - 1]; fx(s.x, s.y, '-' + fmt(p.cost), '#ff9a8a'); metroDraft = null; metroHubs();
+  if (L) { const old = L.stops; L.stops = d.stops.slice(); L.ring = d.ring; metroRemap(L, old); }
+  else { let k = 1; while (M.ln.some(q => q.name === 'Metro ' + k)) k++; L = { id: G.nextId++, name: 'Metro ' + k, col: METRO_COLS.find(c => !M.ln.some(q => q.col === c)) || METRO_COLS[M.ln.length % METRO_COLS.length], stops: d.stops.slice(), ring: d.ring, dep: p.dep.id, built: G.day }; M.ln.push(L); if (G.lineNames) delete G.lineNames['metro:' + L.id]; }
+  const s = d.add && d.add.length ? metroSt(d.add[d.add.length - 1]) : p.S[p.S.length - 1]; fx(s.x, s.y, '-' + fmt(p.cost), '#ff9a8a'); metroDraft = null; metroHubs();
   if (tool === 'mtline') selectTool('info'); openMetroLine(L);
 }
 const metroDigU = undoable(() => metroDig());
@@ -205,7 +262,7 @@ function metroGo(q, from, dest, pts) {
 function metroTrainTick(q, dt) {
   const L = metroLn(q.ln), T = metroOf(q), n = L.stops.length;
   const c = metroRun(q.model) * ageRunF(q) / 360 * dt; G.money -= c; G.costYear += c; q.profitThis -= c; yrData().run += c;
-  if (q.state === 'dep') { q.timer -= dt; if (q.timer <= 0) { q.rep = false; metroGo(q, 'dep', L.dj, metroDepWay(L)); } return; }
+  if (q.state === 'dep') { q.timer -= dt; if (q.timer <= 0) { q.rep = false; const O = metroOut(L); metroGo(q, 'dep', O.to, O.pts); } return; }
   if (q.state === 'move') {
     q.s += T.kmh / 40 * (metroSvcDue(q) ? 0.75 : 1) * dt; if (q.s < q.len) return;
     q.s = q.len;
@@ -225,7 +282,7 @@ function metroTrainTick(q, dt) {
   q.timer -= dt; if (q.timer > 0) return;
   if (q.want) {
     if (q.load) { st.cargo.pass = Math.min(cargoCap(st), st.cargo.pass + q.load); q.load = 0; }
-    if (metroGo(q, q.at, 'dep', metroJoin(q.at === L.dj ? [] : metroWay(L, q.at, L.dj), metroDepWay(L).reverse()))) q.want = false;
+    if (metroGo(q, q.at, 'dep', metroHome(L, q.at))) q.want = false;
     return;
   }
   let to; if (L.ring) to = (q.at + 1) % n; else { if (q.at >= n - 1) q.dir = -1; else if (q.at === 0) q.dir = 1; to = q.at + q.dir; }
@@ -280,7 +337,7 @@ function drawMetroUnder() {
   const stroke = (pts, col, w, dash) => { path(pts); ctx.strokeStyle = '#0a0d16'; ctx.lineWidth = (w + 4) * u; ctx.stroke(); ctx.setLineDash(dash || []); ctx.strokeStyle = col; ctx.lineWidth = w * u; ctx.stroke(); ctx.setLineDash([]); };
   for (const L of M.ln) stroke(metroDepWay(L), '#8a929e', 3);
   for (const L of M.ln) stroke(metroWhole(metroStops(L), L.ring), L.col, 6);
-  if (metroDraft && metroDraft.stops.length > 1) { const p = metroPlan(metroDraft); if (p.dep) stroke(metroLeg(p.dep, p.S[p.dj]), '#8a929e', 3, [6 * u, 8 * u]); stroke(metroWhole(p.S, metroDraft.ring), '#ffd84a', 5, [10 * u, 10 * u]); }
+  if (metroDraft && metroDraft.stops.length > 1) { const p = metroPlan(metroDraft); if (p.dep) stroke(metroLeg(p.dep, p.join.p), '#8a929e', 3, [6 * u, 8 * u]); stroke(metroWhole(p.S, metroDraft.ring), '#ffd84a', 5, [10 * u, 10 * u]); }
   ctx.lineCap = 'butt';
   for (const q of M.tr) {
     if (q.state === 'dep' || !q.pts || q.pts.length < 2) continue;
@@ -293,15 +350,16 @@ function drawMetroUnder() {
     ctx.fillStyle = metroDraft && metroDraft.stops.includes(s.id) ? '#ffd84a' : '#fff'; shape(1); ctx.fillStyle = dep ? '#a85a42' : '#2456b8'; shape(0.78);
     ctx.fillStyle = '#fff'; ctx.font = `bold ${11 * u}px Barlow,sans-serif`; ctx.fillText(dep ? 'D' : 'M', p.x, p.y + 0.5 * u);
     if (cam.z < 0.4 && !metroDraft) return;
-    ctx.font = `bold ${12 * u}px Barlow,sans-serif`; const n = dep ? 0 : Math.floor(stWaiting(s, 'pass')), txt = s.name + (n ? ' · ' + n : ''), w = ctx.measureText(txt).width + 10 * u;
-    ctx.fillStyle = 'rgba(10,13,22,.9)'; ctx.fillRect(p.x - w / 2, p.y + 12 * u, w, 16 * u); ctx.fillStyle = '#fff'; ctx.fillText(txt, p.x, p.y + 20.5 * u);
+    ctx.font = `bold ${12 * u}px Barlow,sans-serif`; const h = dep ? null : stHub(s), n = dep || (h && h.m.find(q => q.net === 'metro') !== s) ? 0 : Math.floor(stWaiting(s, 'pass')), txt = s.name + (n ? ' · ' + n : ''), w = ctx.measureText(txt).width + 10 * u; let y = p.y + 12 * u;
+    for (const B of signBoxes) { if (p.x - w / 2 < B.x + B.w && p.x + w / 2 > B.x && y < B.y + B.h && y + 16 * u > B.y) y = B.y + B.h + 2 * u; } // not behind a name
+    ctx.fillStyle = 'rgba(10,13,22,.9)'; ctx.fillRect(p.x - w / 2, y, w, 16 * u); ctx.fillStyle = '#fff'; ctx.fillText(txt, p.x, y + 8.5 * u);
   };
   for (const d of M.dep) mark(d, true); for (const s of M.st) mark(s, false);
   ctx.restore();
 }
 function drawMetroBadges() { // how many wait (a station joined to other stops has one number for them all)
   if (cam.z <= 0.55) return; const u = 1 / Math.min(1, cam.z); ctx.save(); ctx.font = `bold ${Math.round(10 * u)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const s of G.metro.st) { const B = stBadge(s); if (!B || !B.n) continue; const p = iso(B.x + 0.5, B.y + 0.5, 36), w = ctx.measureText(String(B.n)).width + 8 * u, h = 14 * u; ctx.fillStyle = 'rgba(20,20,20,.82)'; rrect(p.x - w / 2, p.y - h / 2, w, h, 4); ctx.fill(); ctx.fillStyle = '#ffe680'; ctx.fillText(String(B.n), p.x, p.y + 0.5); }
+  for (const s of G.metro.st) { const B = stBadge(s); if (!B || !B.n) continue; const p = iso(B.x + 0.5, B.y + 0.5, 36), w = ctx.measureText(String(B.n)).width + 8 * u, h = 14 * u; p.y = overSigns(p.x, p.y, w, h); ctx.fillStyle = 'rgba(20,20,20,.82)'; rrect(p.x - w / 2, p.y - h / 2, w, h, 4); ctx.fill(); ctx.fillStyle = '#ffe680'; ctx.fillText(String(B.n), p.x, p.y + 0.5); }
   ctx.restore();
 }
 const metroPush = pushSignals;
@@ -391,8 +449,8 @@ function openMetroLine(L0) {
       <div class="row muted">${t('{s} stations · {n} tiles · {p} people near them', { s: S.length, n: metroLineLen(S, L.ring), p: metroNum(S.reduce((a, s) => a + (s.pop || 0), 0)) })}</div>
       <div class="row">${t('Trains: {n} of {m}', { n: tr.length, m: metroMax(L) })} · ${t('Profit this year:')} <b>${fmt(metroProfit(L))}</b></div>
       <div class="list">${tr.map(q => metroBtn('tr', q.id, '🚇 ' + esc(q.name), fmt(Math.round(q.profitThis)))).join('')}</div>
-      <div class="row grid"><button class="chip on" data-a="buy">🚇 ${t('Buy train')}</button>${L.ring ? '' : `<button class="chip" data-a="add">➕ ${t('Add station')}</button>`}${tr.length ? '' : `<button class="chip ${metroSure[k] ? 'on' : ''}" data-a="del">💥 ${metroSure[k] ? t('Sure? Tap again') : t('Close the line')}</button>`}</div>`,
-      h: { tr: v => openMetroTrain(metroTr(+v)), buy: () => openMetroDepot(metroDep(L.dep), L.id), add: () => { metroDraft = { stops: L.stops.slice(), ring: false, ln: L.id }; openMetroDraft(); },
+      <div class="row grid"><button class="chip on" data-a="buy">🚇 ${t('Buy train')}</button><button class="chip" data-a="add">➕ ${t('Add station')}</button>${tr.length ? '' : `<button class="chip ${metroSure[k] ? 'on' : ''}" data-a="del">💥 ${metroSure[k] ? t('Sure? Tap again') : t('Close the line')}</button>`}</div>`,
+      h: { tr: v => openMetroTrain(metroTr(+v)), buy: () => openMetroDepot(metroDep(L.dep), L.id), add: () => { metroDraft = { stops: L.stops.slice(), ring: L.ring, ln: L.id, add: [] }; openMetroDraft(); },
         del: () => metroTwice(k, () => { G.metro.ln = G.metro.ln.filter(q => q !== L); metroHubs(); hideUndo(); closePanel(); }) },
     };
   }, true);

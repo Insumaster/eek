@@ -1,11 +1,11 @@
 'use strict';
-// ===================== 🛠️ boatyards: ships and boats are built here, then sail to their harbour =====================
-// You still pick a new boat at a harbour, but it is built at a boatyard of yours by the water. When it is ready it
+// ===================== 🛠️ boat depots: ships and boats are built here, then sail to their harbour =====================
+// You buy a boat at a boat depot (the page is in boatdepot.js) and it is built there. When it is ready it
 // sails from the yard to the harbour (on the big island along the water, through the canals) and starts its line.
-// Lines bought before boatyards existed simply keep running.
-IND.varv = { n: 'Boatyard', i: '🛠️', prod: null, acc: [], col: '#7a6a5a' };
+// Lines bought before boat depots existed simply keep running.
+IND.varv = { n: 'Boat Depot', i: '🛠️', prod: null, acc: [], col: '#7a6a5a' };
 PAD.varv = '#8c8a80'; COST.varv = 20000; HUB_SZ.varv = 2;
-SUBMENUS.ports.splice(2, 0, ['varv', '🛠️', 'Boatyard']);
+SUBMENUS.ports.splice(2, 0, ['varv', '🛠️', 'Boat Depot']);
 const YARD_DAYS = m => isSmallBoat(m) ? 8 : 16; // days to build a boat
 const yards = () => G.inds.filter(d => d.type === 'varv');
 
@@ -15,12 +15,12 @@ hubSpot = function (x, y, type) { return yardSpotBase(x, y, type === 'varv' ? 'h
 const yardBuildBase = buildHub;
 buildHub = function (x, y, type) {
   if (type !== 'varv') return yardBuildBase(x, y, type);
-  const spot = hubSpot(x, y, 'varv'); if (!spot) return toast('A boatyard needs 2 x 2 free tiles right by the sea, a big lake or a canal');
+  const spot = hubSpot(x, y, 'varv'); if (!spot) return toast('A boat depot needs 2 x 2 free tiles right by the sea, a big lake or a canal');
   const [x0, y0] = spot, tiles = []; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) tiles.push(idx(x0 + dx, y0 + dy));
   if (G.land && tiles.some(i => !owned(i))) return toast('You can only build on land you own');
   const cost = COST.varv + tiles.filter(i => G.terrain[i] === 2).length * COST.trees; if (G.money < cost) return toast('Not enough money! Need ' + fmt(cost));
   spend(cost);
-  const near = nearestTown(x0, y0); let name = (near ? near.name + ' ' : '') + 'Boatyard'; if (G.inds.some(d => d.name === name)) name += ' ' + (G.inds.length + 1);
+  const near = nearestTown(x0, y0); let name = (near ? near.name + ' ' : '') + 'Boat Depot'; if (G.inds.some(d => d.name === name)) name += ' ' + (G.inds.length + 1);
   const d = { id: G.inds.length, type: 'varv', x: x0, y: y0, name, rate: 0, stock: 0, mProd: 0, mTrans: 0, mDel: 0, lProd: 0, lTrans: 0, lDel: 0, out: {}, inbox: {}, mine: true };
   G.inds.push(d);
   for (const i of tiles) { occ[i] = { k: 'i', id: d.id }; G.terrain[i] = 0; }
@@ -54,21 +54,21 @@ function waterSize(hub) { // how many water tiles the harbour's water has (up to
 }
 function seaNote(hub) {
   if (G.world || !G.land) return '';
-  const sz = waterSize(hub), others = G.inds.filter(d => d !== hub && (d.type === 'hamn' || d.type === 'hamnpass') && waterWay(hub, d)).length;
+  const sz = waterSize(hub), others = G.inds.filter(d => d !== hub && d.type === hub.type && waterWay(hub, d)).length;
   return `<div class="row ${sz >= 4000 ? 'pos' : 'muted'}">${sz >= 4000 ? '🌊 On the open sea – ships from here can reach harbours all round the coast.' : `🏞️ On a lake of ${sz} water tiles – ships only reach harbours on the same lake (or dig a ⛏️ canal to the sea).`} ${others ? `${others} harbour${others === 1 ? '' : 's'} can be reached from here.` : 'No other harbour can be reached yet.'}</div>`;
 }
 function yardNote(hub, model) {
   const y = yardFor(hub, model);
   return seaNote(hub) + (y ? `<div class="row muted">🛠️ Built at ${esc(y.name)} in ${YARD_DAYS(model)} days, then it sails here.</div>`
-    : `<div class="row neg">🛠️ Boats are built at a boatyard – build one by water that reaches this harbour (⚓ Ports → 🛠️ Boatyard).</div>`);
+    : `<div class="row neg">🛠️ Boats are built at a boat depot – build one by water that reaches this harbour (⚓ Ports → 🛠️ Boat Depot).</div>`);
 }
 const yardBuy = buyLine;
-buyLine = function (from, toRef, kind, cargo, model) {
+buyLine = function (from, toRef, kind, cargo, model, yard) { // yard = the depot it is bought at
   if (kind !== 'ship') return yardBuy(from, toRef, kind, cargo, model);
-  const m = LINE_MODELS.ship[model] ? model : lineModelsNow('ship').pop(), y = yardFor(from, m);
-  if (!y) return toast('🛠️ Build a boatyard first – by water that reaches ' + esc(from.name), 4000);
+  const m = LINE_MODELS.ship[model] ? model : lineModelsNow('ship').pop(), y = yard || yardFor(from, m);
+  if (!y) return toast('🛠️ Build a boat depot first – by water that reaches ' + esc(from.name), 4000);
   const L = yardBuy(from, toRef, kind, cargo, model); if (!L) return L;
-  L.yard = y.id; L.ysail = yardSailDays(y, from, m); L.state = 'yard'; L.t = YARD_DAYS(m) + L.ysail; L.tot = L.t;
+  L.home = y.id; L.yard = y.id; L.ysail = yardSailDays(y, from, m); L.state = 'yard'; L.t = YARD_DAYS(m) + L.ysail; L.tot = L.t;
   toast(`🛠️ ${esc(L.name)} is being built at ${esc(y.name)}`, 3000);
   return L;
 };
@@ -79,7 +79,7 @@ linesTick = function (dt) {
   for (const L of ys) A.splice(A.indexOf(L), 1);
   try { yardTick(dt); } finally { A.push(...ys); }
   for (const L of A) if (L.svcWant && L.state === 'load') startService(L);
-  for (const L of A) if (L.state === 'go' && svcDue(L) && !(L.broken > G.day) && Math.random() < dt / 120) { L.broken = G.day + 4; toast(`💨 ${esc(L.name)} broke down – it needs a 🛠️ service at a boatyard`, 3500); }
+  for (const L of A) if (L.state === 'go' && svcDue(L) && !(L.broken > G.day) && Math.random() < dt / 120) { L.broken = G.day + 4; toast(`💨 ${esc(L.name)} broke down – it needs a 🛠️ service at a boat depot`, 3500); }
   for (const L of ys) {
     L.t -= dt;
     if (L.t <= 0) { const side = L.svcHub || 'a', h = hubOf(L[side]); L.state = 'load'; L.at = side; L.t = LINE[L.kind].wait; delete L.yard; if (L.svcIn != null) { L.svc = G.day; delete L.svcIn; delete L.svcHub; } if (h) toast(`${LINE[L.kind].i} ${esc(L.name)} has arrived at ${esc(h.name)}`, 3000); }
@@ -88,7 +88,7 @@ linesTick = function (dt) {
 const yardStatus = lineStatus;
 lineStatus = function (L) {
   if (L.state !== 'yard') return yardStatus(L);
-  const y = G.inds[L.yard], h = hubOf(L[L.svcHub || 'a']), yn = esc(y ? y.name : 'the boatyard');
+  const y = G.inds[L.yard], h = hubOf(L[L.svcHub || 'a']), yn = esc(y ? y.name : 'the boat depot');
   if (L.svcIn != null) return L.t > L.ysail + SVC_DAYS ? `Sailing to ${yn} for a service` : L.t > L.ysail ? `🛠️ In service at ${yn} – ${Math.ceil(L.t - L.ysail)} days` : `Sailing back from ${yn} to ${esc(h ? h.name : 'its harbour')}`;
   return L.t > L.ysail ? `🛠️ Being built at ${yn} – ready in ${Math.ceil(L.t - L.ysail)} days` : `Sailing from ${yn} to ${esc(h ? h.name : 'its harbour')}`;
 };
@@ -110,25 +110,6 @@ pushLines = function (D, vis) {
     D.push({ d: depth(x, yy), fn: () => drawShip(L, x, yy, dir, false) });
   }
 };
-
-// ---------- the yard's page ----------
-function openYard(d) {
-  selSt = null;
-  openPanel(() => {
-    if (!G.inds.includes(d)) return null;
-    const building = lines().filter(L => L.state === 'yard' && L.yard === d.id);
-    const harbours = G.inds.filter(o => (o.type === 'hamn' || o.type === 'hamnpass') && yardFor(o, 'motor') === d);
-    return {
-      html: `<h3>🛠️ ${esc(d.name)}</h3>
-      <div class="row muted">Ships and boats for your harbours are built here. Choose a new boat at a harbour – it is built here and then sails to it.</div>
-      <div class="row"><b>On the slipway:</b></div>
-      <div class="list">${building.map(L => `<button data-a="line" data-v="${L.id}"><span>${LINE.ship.i} ${esc(L.name)}</span><span class="muted">${lineStatus(L)}</span></button>`).join('') || '<div class="row muted">Nothing is being built.</div>'}</div>
-      <div class="row"><b>Harbours it builds for:</b></div>
-      <div class="list">${harbours.map(o => `<button data-a="hub" data-v="${o.id}"><span>${IND[o.type].i} ${esc(o.name)}</span><span>›</span></button>`).join('') || '<div class="row muted">No harbour by the same water yet.</div>'}</div>`,
-      h: { line: id => { const L = lines().find(l => l.id === +id); if (L) openLine(L); }, hub: id => openHub(G.inds[+id]) },
-    };
-  }, true);
-}
 
 // ---------- the look: a slipway with a hull being built, a big shed and a crane ----------
 const yardSprite = indSprite;
@@ -161,23 +142,23 @@ function lineDist(L) {
   const a = hubOf(L.a), b = hubOf(L.b); return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : null;
 }
 
-// ---------- 🛠️ a service at the boatyard every few years ----------
-// A ship that has gone too long without a service sails slower and now and then breaks down. Send it to a boatyard:
+// ---------- 🛠️ a service at the boat depot every few years ----------
+// A ship that has gone too long without a service sails slower and now and then breaks down. Send it to a boat depot:
 // when it is next at a harbour it sails to the nearest yard, is looked after for a few days and sails back.
 const SVC_YEARS = 4, SVC_DAYS = 5;
 const svcDue = L => L.kind === 'ship' && G.day - orElse(L.svc, L.built, 0) > SVC_YEARS * 360;
 const svcCost = L => Math.max(2000, Math.round((L.value || 50000) * 0.08 / 100) * 100);
-function startService(L) {
+function startService(L, auto) { // auto = by itself: no messages
   L.svcWant = false;
   const here = hubOf(L[L.at]), m = lineModelKey(L), y = here && yardFor(here, m);
-  if (!y) return toast('🛠️ No boatyard by water that reaches ' + esc(here ? here.name : 'the harbour'), 3500);
+  if (!y) return toast('🛠️ No boat depot by water that reaches ' + esc(here ? here.name : 'the harbour'), 3500);
   if (G.money < svcCost(L)) return toast('Not enough money for the service! Need ' + fmt(svcCost(L)));
   spend(svcCost(L)); if (L.load > 0) { here.out = here.out || {}; here.out[L.cargo] = (here.out[L.cargo] || 0) + L.load; L.load = 0; }
   L.svcHub = L.at; L.yard = y.id; L.ysail = yardSailDays(y, here, m); L.svcIn = L.ysail; L.state = 'yard'; L.t = L.ysail * 2 + SVC_DAYS; L.tot = L.t;
-  toast(`🛠️ ${esc(L.name)} sails to ${esc(y.name)} for a service (${fmt(svcCost(L))})`, 3000);
+  if (!auto) toast(`🛠️ ${esc(L.name)} sails to ${esc(y.name)} for a service (${fmt(svcCost(L))})`, 3000);
 }
 function askService(L) {
-  if (L.state === 'yard') return toast('🛠️ It is at the boatyard already');
+  if (L.state === 'yard') return toast('🛠️ It is at the boat depot already');
   L.svcWant = !L.svcWant;
   if (L.svcWant && L.state === 'load') return startService(L);
   toast(L.svcWant ? '🛠️ It goes for a service when it reaches the next harbour' : 'Service cancelled', 2500);
@@ -186,7 +167,7 @@ function svcBtn(L) {
   if (L.kind !== 'ship') return '';
   const y = Math.max(0, SVC_YEARS - (G.day - orElse(L.svc, L.built, 0)) / 360);
   return `<div class="row ${svcDue(L) ? 'neg' : 'muted'}">🛠️ ${svcDue(L) ? 'Needs a service – it sails slower and may break down' : 'Next service in ' + (y >= 1 ? Math.floor(y) + ' year' + (Math.floor(y) === 1 ? '' : 's') : Math.ceil(y * 12) + ' months')}</div>
-    <button class="chip ${L.svcWant || L.svcIn != null ? 'on' : ''}" data-a="svc">${L.svcIn != null ? '🛠️ At the boatyard' : L.svcWant ? '🛠️ Service asked – tap to cancel' : '🛠️ Service at a boatyard (' + fmt(svcCost(L)) + ')'}</button>`;
+    <button class="chip ${L.svcWant || L.svcIn != null ? 'on' : ''}" data-a="svc">${L.svcIn != null ? '🛠️ At the boat depot' : L.svcWant ? '🛠️ Service asked – tap to cancel' : '🛠️ Service at a boat depot (' + fmt(svcCost(L)) + ')'}</button>`;
 }
 
 // ---------- ⚓ the Ports menu in 3 steps, like Trains and Road: Harbours, Airports, Canals ----------
@@ -201,7 +182,7 @@ function svcBtn(L) {
   if (left.length) MENU_TREE.ports[0].items.push(...left);
 }
 
-// ---------- 💥 Demolish your own harbours, ferry terminals, airports and boatyards ----------
+// ---------- 💥 Demolish your own harbours, ferry terminals, airports and boat depots ----------
 // Not while a ship line or a flight uses it, or a boat is being built there. The place it stood on becomes grass;
 // the entry is kept (as 'gone') so the numbers of the other industries stay the same.
 IND.gone = { n: 'Removed', i: '', prod: null, acc: [], col: '#000000' };

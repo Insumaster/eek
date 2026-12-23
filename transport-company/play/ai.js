@@ -145,6 +145,7 @@ function yardSpots(d, toward) {
   out.sort((a, b) => Math.hypot(a % N - toward[0], ((a / N) | 0) - toward[1]) - Math.hypot(b % N - toward[0], ((b / N) | 0) - toward[1]));
   return out.slice(0, 4);
 }
+let RIVAL_REACH = 46; // how long a truck route may be; longer only when nothing nearer can be built (see rivalTurn)
 const truckCargos = () => VT.lastbil.cargos;
 function routeIdeas() {
   const R = G.rival, out = [], cg = truckCargos();
@@ -155,7 +156,7 @@ function routeIdeas() {
       if (!cg.includes(c) || R.routes.some(r => r.src === d.id && r.cargo === c)) continue;
       for (const e of G.inds) {
         const E = IND[e.type]; if (e === d || E.hub || !E.acc.includes(c)) continue;
-        const dist = Math.abs(e.x - d.x) + Math.abs(e.y - d.y); if (dist < 10 || dist > 46) continue;
+        const dist = Math.abs(e.x - d.x) + Math.abs(e.y - d.y); if (dist < 10 || dist > RIVAL_REACH) continue;
         const theirs = G.stations.some(s => !s.own && s.inds.includes(d.id) && s.want.has(c));
         const score = made * CARGO[c].rate * dist / (3000 + dist * 400) * (theirs ? 0.55 : 1) * (0.8 + Math.random() * 0.4);
         out.push({ d, e, c, dist, score });
@@ -254,10 +255,14 @@ function rivalTurn() {
   if (G.day < R.next) return;
   R.next = G.day + L.every * (0.7 + Math.random() * 0.6);
   if (R.routes.length >= L.max || R.money < 40000) return;
-  for (const idea of routeIdeas().slice(0, 4)) {
-    const p = planRoute(idea); if (!p) continue;
-    if (p.cost > R.money - 10000) continue;
-    if (buildRivalRoute(p)) return;
+  // short routes first; if none can be built on its land, longer ones – or it would sit there and never build
+  for (const reach of [46, 110]) {
+    let ideas; RIVAL_REACH = reach; try { ideas = routeIdeas(); } finally { RIVAL_REACH = 46; }
+    for (const idea of ideas.slice(0, 4)) {
+      const p = planRoute(idea); if (!p) continue;
+      if (p.cost > R.money - 10000) continue;
+      if (buildRivalRoute(p)) return;
+    }
   }
 }
 const tickAI = tick;

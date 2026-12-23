@@ -6,6 +6,9 @@
 const HUB_GAP = 2;                              // tiles from edge to edge: 2 = one free tile between
 const HUB_STEP = 0.1, HUB_MAX = 0.5;            // +10% for each part after the first
 const HUB_TOWN = 0.05, HUB_TOWN_MAX = 0.3;      // +5% for each town after the first
+// How many can wait in one connected station, by how many different kinds are in it: train, metro, tram, bus stop, bus central
+const HUB_CAP = [500, 500, 550, 600, 650];
+const hubKind = s => s.net === 'road' ? (s.kind === 'central' ? 'central' : 'bus') : s.net;
 let hubCache = null;
 const stTiles = s => s.tiles || [idx(s.x, s.y)];
 const hubCan = s => !s.own && s.kind !== 'goods' && s.kind !== 'freight' && !!s.want && s.want.has('pass');
@@ -30,7 +33,8 @@ function hubsMake() {
       for (const o of L.stops) for (const t of metroSt(o).towns || []) if (!home.has(t)) to.add(t);
     }
     const h = { m, towns: to.size, join: Math.min(HUB_MAX, HUB_STEP * (m.length - 1)), net: Math.min(HUB_TOWN_MAX, HUB_TOWN * Math.max(0, to.size - 1)) };
-    h.cap = m.reduce((a, s) => a + cargoCap(s), 0);
+    h.size = m.reduce((a, s) => a + cargoCap(s), 0); h.kinds = new Set(m.map(hubKind)).size;
+    h.cap = Math.min(h.size, HUB_CAP[Math.min(h.kinds, 5) - 1]);
     for (const s of m) of.set(s.id, h);
   }
   return of;
@@ -42,7 +46,7 @@ function stHub(s) {
   const h = hubCache.of.get(s.id); return h && h.m.includes(s) ? h : null; // a maglev station is not in G.stations
 }
 const hubPass = h => h.m.reduce((a, s) => a + (s.cargo.pass || 0), 0);
-function hubSpread(h, n) { n = Math.max(0, Math.min(h.cap, n)); for (const s of h.m) s.cargo.pass = n * cargoCap(s) / h.cap; }
+function hubSpread(h, n) { n = Math.max(0, Math.min(h.cap, n)); for (const s of h.m) s.cargo.pass = n * cargoCap(s) / h.size; }
 // how much of c waits here – for passengers in the whole connected station
 const stWaiting = (s, c) => { const h = c === 'pass' ? stHub(s) : null; return h ? hubPass(h) : s.cargo[c] || 0; };
 
@@ -72,7 +76,7 @@ function stBadge(s) {
   if (h.m[0] !== s) return null;
   const n = Math.floor(hubPass(h) + 1e-6) + h.m.reduce((a, q) => a + sum(q), 0); if (h.m.length < 2) return { n, x: s.x, y: s.y };
   const T = h.m.flatMap(stTiles);
-  return { n, x: T.reduce((a, i) => a + i % N, 0) / T.length, y: T.reduce((a, i) => a + ((i / N) | 0), 0) / T.length };
+  return { metro: h.m.some(q => q.net === 'metro'), n, x: T.reduce((a, i) => a + i % N, 0) / T.length, y: T.reduce((a, i) => a + ((i / N) | 0), 0) / T.length };
 }
 const stIcon = s => s.net === 'metro' ? 'Ⓜ️' : s.kind === 'central' ? '🚌' : s.net === 'tram' ? '🚊' : s.net === 'road' ? '🚏' : '🚉';
 function stHubRow(s) {

@@ -1,9 +1,10 @@
 'use strict';
-// Undo: after every build (track, road, station, depot, switch, X-over, demolish) an ↩️ Undo button
-// shows for a while. It puts the map back as it was before and gives the money back.
+// Undo: after every build (track, road, station, depot, switch, X-over, demolish) an ↩️ button shows for a
+// while, with the number of builds it can take back (the last 3, newest first). Each tap puts the map back as it
+// was before that build and gives the money back.
 
-const UNDO_SECONDS = 20;
-let undoSnap = null, undoTimer = 0;
+const UNDO_SECONDS = 30, UNDO_STEPS = 3; // seconds after the last build or undo
+let undoSnap = null, undoOld = [], undoTimer = 0; // undoSnap = the newest, undoOld = those before it
 
 const deepCopy = o => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
 
@@ -24,7 +25,7 @@ function undoable(fn) {
     if (!G) return fn.apply(this, args);
     const snap = takeUndoSnap(), r = fn.apply(this, args);
     const cost = snap.money - G.money;
-    if (cost > 0) { snap.cost = cost; undoSnap = snap; undoTimer = UNDO_SECONDS; showUndo(); }
+    if (cost > 0) { snap.cost = cost; if (undoSnap && undoSnap.game === G) undoOld.push(undoSnap); else undoOld = []; undoOld = undoOld.slice(1 - UNDO_STEPS); undoSnap = snap; undoTimer = UNDO_SECONDS; showUndo(); }
     return r;
   };
 }
@@ -63,15 +64,15 @@ function doUndo() {
   secOf = null; closePanel();
   railDefaults(); rebuildOcc(); recalcCatchments(); recalcWants(); redrawAll(); updateTop();
   toast('↩️ Undone – ' + fmt(s.cost) + ' back');
-  hideUndo();
+  if (!undoOld.length) return hideUndo();
+  undoSnap = undoOld.pop(); undoTimer = UNDO_SECONDS; showUndo();
 }
 
-function showUndo() { const b = $('#undoBtn'); b.classList.remove('hide'); b.querySelector('i').textContent = Math.ceil(undoTimer); }
-function hideUndo() { undoSnap = null; undoTimer = 0; $('#undoBtn').classList.add('hide'); }
+function showUndo() { const b = $('#undoBtn'); b.classList.remove('hide'); b.querySelector('i').textContent = 1 + undoOld.length; }
+function hideUndo() { undoSnap = null; undoOld = []; undoTimer = 0; $('#undoBtn').classList.add('hide'); }
 function undoTick(dt) {
   if (!undoSnap) return;
-  undoTimer -= dt; if (undoTimer <= 0 || !G || undoSnap.game !== G) return hideUndo();
-  $('#undoBtn').querySelector('i').textContent = Math.ceil(undoTimer);
+  undoTimer -= dt; if (undoTimer <= 0 || !G || undoSnap.game !== G) hideUndo();
 }
 setInterval(() => undoTick(0.25), 250);
 

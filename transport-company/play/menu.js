@@ -7,6 +7,32 @@
 // "short" = the What's new box after an update, "items" = the full list.
 const UPDATES = [
   {
+    version: 'beta 0.45', date: '2026-12-23',
+    short: ['🏢 Fixed: rivals that never built anything'],
+    items: [
+      '🛠️ Fixed: a rival could sit for years without building anything when the industries on its land were far apart. It now builds longer truck routes too, and a rival that is stuck in your game gets going by itself',
+      '🏢 New rivals pick better land, with industries that fit together close by',
+    ],
+  },
+  {
+    version: 'beta 0.44', date: '2026-12-22',
+    short: ['🛍️ Trucks to the market square and department store', '🚇 Add metro stations in the middle of a line', '⛴️ Boats: a real boat depot, services and full loads'],
+    items: [
+      '🛍️ Trucks can drive straight to a town\'s market square (apples, food, grain) or department store (goods, food) – tap the building as a stop, no goods yard needed. Full pay up to 150 / 250 a month, half for more, and a supplied town grows a little faster',
+      '🚇 Metro: Add station puts a new station where it adds the least tunnel – between two stations or at an end, on ring lines too. The trains keep running',
+      '🚇 A new metro station asks for its name and suggests the name of the station, ferry terminal, harbour or airport right beside it. A metro station holds at most 300 waiting people, and the depot track joins the line where it passes nearest',
+      '🚉 Train stations grow when you connect other kinds of stations to them: a curved glass roof and houses along the sides. Connected stations share one limit for waiting people: 500 to 650 by how many kinds',
+      '⛴️ Boats are paid for every tile they sail (at least 48), go for a service by themselves, can wait for a full load, never sail empty, and can change route or cargo without being sold',
+      '⚓ The boat depot works almost like the train depot: choose boat, cargo and the two harbours in a list or on the map, with distance, days and income per trip',
+      '⚡ Electric trains crackle with sparks at the pantograph while they run',
+      '📋 Your vehicles shows a small picture of each vehicle in front of its name',
+      '☰ A tidier menu in three groups; the 📰 newspaper has moved to 🏢 Your company, next to Goods',
+      '👥 Staff: the hire section sits right under the assistant',
+      '↩️ Undo takes back the last 3 builds; underground numbers are no longer hidden behind names',
+      '🛠️ Fixed: the map could get stuck in zoom on iPhone. The propeller plane link goes to the right page',
+    ],
+  },
+  {
     version: 'beta 0.43', date: '2026-12-16',
     short: ['🚇 Metro: trains under your big cities', '⚡ Much faster with many trains', '🎮 More games: our other released games'],
     items: [
@@ -621,6 +647,7 @@ const GUIDE = [
     'Buses carry 30 passengers. A line can have up to 8 stops – the bus drives them in order and then starts again.',
     'Passengers gather at a stop as soon as a bus serves it. Both stops need houses nearby.',
     '🔗 Connected stations: train stations, bus stops and tram stops with at most one tile between them share one queue and show one number. Each extra part brings 10% more passengers (up to 50%). Lines straight to more towns help too: 5% for each town after the first (up to 30%). Tap a station to see it.',
+    '🏛️ A train station grows when other kinds of stations are connected to it: metro, tram, bus stop or Bus Central. With 2 or 3 tracks it first gets a glass roof and then bigger and bigger houses. It also holds more waiting passengers: 500 with 2 kinds, 550 with 3, 600 with 4 and 650 with 5.',
     '🧵 Tap a station to see the lines that stop there, where they go and what they earn this year. Tap a line to see it on the map with its stops and vehicles.',
     'You are paid when the passengers arrive: more for longer routes, less if the trip is slow.'],
     tips: ['Turn on "Wait for full load" so a bus never drives half empty.'] },
@@ -629,6 +656,7 @@ const GUIDE = [
     'Ⓜ️ Station: tap a tile beside a road. If a house stands there, you move it. Put the stations where many people live, or beside a train station or a bus stop – then they share one queue.',
     '🏚️ Depot: a house beside a road, built the same way. Metro trains are bought and repaired there.',
     '🧵 Line: tap the stations in order and then Dig the line. The tunnels run under houses, roads and water, and the nearest depot is joined by itself. Tap the first station again to make a ring.',
+    '➕ Add station on a line: tap a new station and it goes in where it adds the least tunnel – between two stations or at an end, on a ring too. The trains keep running.',
     'Tap the depot or the line to buy trains. A line has room for 2 trains for each stretch between two stations.',
     'The 🚇 button beside the compass shows the tunnels and trains under the ground. Tap a station, a depot or a train there to open it.',
     'A metro train needs a repair every 5 years, or it runs slower. Newer models come with the years: 🔄 Replace a train, or turn on Auto-renew in 💰 Finances.'],
@@ -643,6 +671,7 @@ const GUIDE = [
     '🚌 Buses come by era too: from the 1950 Bulldog and City Bus to the City Bendy, Double Decker, Boxliner, Bendy Bus, Low-Floor, the ⚡ E-Bus and the 💧 Hydro Bus and Hydro Bendy. Pick the bus in the bus depot – more seats, more speed or a lower running cost.',
     'Truck cabs come by era, like train engines: from the 1950 Roundnose to the modern Cruiser, the ⚡ E-Hauler and the 💧 Hydro (hydrogen, for road trains only). Pick the cab in the truck depot – newer cabs are faster and cheaper to run, but cost more.',
     '🔧 Every vehicle wears out: trains after 20 years, buses and trucks after 10. Tap it and 🔧 Repair – it drives to the nearest depot of its kind and comes back like new.',
+    '🛍️ Market square and 🏬 department store: a truck can drive straight to them – tap the building itself as a stop, no goods yard needed. The market takes apples, food and grain, the store goods and food. Each takes so much a month at full pay, more is paid half, and a supplied town grows a little faster.',
     'Trucks drive back empty, so short routes with full loads work best.'],
     tips: ['Tap an industry to see what it produces and how much of it you transport.'] },
   { icon: '🏭', title: 'Industries and chains', steps: [
@@ -671,12 +700,13 @@ const GUIDE = [
     'What a ship or a plane brings waits at the harbour or airport. A station nearby with a train or truck for that cargo takes it on to the industry or town.',
     'Ships and planes keep running while you are on another map.'],
     tips: ['Ships carry 300 tons but are slow. Planes are fast but small and dear to run.'] },
-  { icon: '🛠️', title: 'Boatyards and boats', steps: [
-    '⚓ Ports → 🛠️ Boatyard: tap 2 x 2 free tiles right by the sea, a big lake or a canal. Every ship and boat is built at a boatyard.',
-    'Choose a new boat at a harbour as before. It is built at the nearest boatyard with water all the way (8 days for a small boat, 16 for a big ship), then sails to the harbour and starts its line.',
-    'Boats and planes go at real speeds, like trains and cars: a ship about 2 tiles a day, a hydrofoil 4, planes 8–14 and jets 20. A trip takes as long as the way really is.',
-    'Every 4 years a ship needs a 🛠️ service. Overdue ships sail slower and break down now and then. Tap the ship and 🛠️ Service: at the next harbour it sails to the yard, stays 5 days and sails back.'],
-    tips: ['Build the boatyard by the same water as your harbours – a boat cannot be built for a harbour it cannot sail to.'] },
+  { icon: '🛠️', title: 'Boat depots and boats', steps: [
+    '⚓ Ports → 🛠️ Boat Depot: tap 2 x 2 free tiles right by the sea, a big lake or a canal. Boats are bought here, almost like trains at a train depot.',
+    'Build two ⚓ freight harbours or two 🛳️ ferry terminals. Tap the boat depot, choose freight or passengers, the boat, the cargo and the two harbours – in the list or on the map, where the ones it can reach are green.',
+    'The boat is built in 8 days (a small one) or 16 (a big ship), sails to its first harbour and starts. It is paid for every tile it sails, at least 48.',
+    'Every 4 years a boat goes to the depot for a service by itself. You can turn that off on the boat and send it yourself. Overdue boats sail slower and break down now and then.',
+    'Tap a boat to change its route or cargo, or to let it wait for a full load. The page says what is wrong when it earns nothing.'],
+    tips: ['Build the boat depot by the same water as your harbours – a boat cannot sail over land.'] },
   { icon: '🚃', title: 'Wagons and wagon types', steps: [
     'There are 8 wagon types: ⛏️ open (coal, iron ore, wood chips), 🌾 grain, 🪵 flat (timber, steel), 🛢️ tank (crude oil, fuel), 🥛 milk, 📦 box (goods, paper, newspapers), ❄️ refrigerated (meat, sausages, dairy, food, apples, potatoes) and 🐄 livestock (pigs, chickens).',
     'A wagon loads whichever of its goods waits at the station and is wanted further along the route – a box van can take paper to the printing works and newspapers back.',
@@ -972,22 +1002,26 @@ el('wnAll').onclick = () => { localStorage.setItem(SEEN_KEY, VERSION); hide('wha
 function openMenu() {
   openPanel(() => ({
     html: `<h3>☰ ${esc(G.company)}</h3>
-    <div class="row grid">
+    <div class="mgrp">${t('Game')}</div>
+    <div class="mgrid ${G.rival && typeof openCompanies === 'function' ? 'm3' : ''}">
       <button class="chip" data-a="save">💾 ${t('Save')}</button>
       ${G.rival && typeof openCompanies === 'function' ? `<button class="chip" data-a="co">🏢 ${t('Companies')}</button>` : ''}
-      <button class="chip" data-a="help">? ${t('Help')}</button>
-      <button class="chip" data-a="about">${t('About us')}</button>
-      <button class="chip ${typeof tipsOn !== 'function' || tipsOn() ? 'on' : ''}" data-a="tips">💡 ${t(typeof tipsOn !== 'function' || tipsOn() ? 'Tips: On' : 'Tips: Off')}</button>
       <button class="chip" data-a="title">🏠 ${t('Main menu')}</button>
     </div>
-    <div class="row grid">
-      <button class="chip" data-a="fb">📝 ${t('Send feedback')}</button>
+    <div class="mgrp">${t('Settings')}</div>
+    <div class="mgrid">
+      <button class="chip ${typeof tipsOn !== 'function' || tipsOn() ? 'on' : ''}" data-a="tips">💡 ${t(typeof tipsOn !== 'function' || tipsOn() ? 'Tips: On' : 'Tips: Off')}</button>
+      <button class="chip" data-a="lang">🌐 ${LANG_NAMES[LANG]}</button>
       <button class="chip" data-a="exp">📦 ${t('Export game')}</button>
       <button class="chip" data-a="imp">📥 ${t('Import game')}</button>
-      <button class="chip" data-a="lang">🌐 ${t('Language')}: ${LANG_NAMES[LANG]}</button>
     </div>
-    <div class="row muted">${t('Slot {n} - saves every month and when you leave the game.', { n: SLOT })}</div>
-    <div class="row muted">${esc(GAME_NAME)} ${esc(VERSION)} · ${esc(STUDIO)}</div>`,
+    <div class="mgrp">${t('Help')}</div>
+    <div class="mgrid m3">
+      <button class="chip" data-a="help">? ${t('Help')}</button>
+      <button class="chip" data-a="about">ℹ️ ${t('About us')}</button>
+      <button class="chip" data-a="fb">📝 ${t('Feedback')}</button>
+    </div>
+    <div class="row muted" style="margin-top:8px;font-size:12px">${t('Slot {n} - saves every month and when you leave the game.', { n: SLOT })}<br>${esc(GAME_NAME)} ${esc(VERSION)} · ${esc(STUDIO)}</div>`,
     h: { island: () => openIsland(), co: () => openCompanies(), save: () => save(), help: () => openHelp(0), about: () => openHelp(ABOUT_TAB), title: () => toTitle(), fb: () => sendFeedback(), exp: () => exportGame(), imp: () => importGame(), lang: () => { const k = Object.keys(LANG_NAMES); setLang(k[(k.indexOf(LANG) + 1) % k.length]); }, tips: () => { const on = !tipsOn(); tipsSet(on); toast(on ? '💡 Tips are on' : '💡 Tips are off – you can turn them on again here', 3000); } },
   }));
 }
