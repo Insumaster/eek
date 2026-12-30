@@ -53,8 +53,10 @@ const OLD_STYLE = { classic: 'ironside', express: 'arrow', diesel: 'ranger' };
 const modelOf = v => LOCOS[v.model] ? v.model : (OLD_STYLE[v.style || TRAIN_STYLE] || 'ranger');
 const locoOf = v => LOCOS[modelOf(v)];
 const needsWire = v => locoOf(v).kind === 'electric';
+const lookMemo = new Map(); // one per model, made once: asked for thousands of times a second (read only)
 function trainLook(v) {
-  const L = locoOf(v); return Object.assign({ name: L.n, shape: L.shape, panto: L.panto, fixed: !!L.set, twin: !!L.twin, mirror: !!L.mirror }, L.look);
+  const L = locoOf(v); let o = lookMemo.get(L); if (o) return o;
+  o = Object.assign({ name: L.n, shape: L.shape, panto: L.panto, fixed: !!L.set, twin: !!L.twin, mirror: !!L.mirror }, L.look); lookMemo.set(L, o); return o;
 }
 const trainCap = v => { const L = locoOf(v); return L.flex ? L.seatsPer * (v.wagons + 1) : L.seats || VT.tag.cap * v.wagons; };
 const trainRun = v => { const L = locoOf(v); return L.run + (L.flex ? L.carRun * (v.wagons - L.set) : L.set ? 0 : VT.tag.wagonRun * v.wagons); };

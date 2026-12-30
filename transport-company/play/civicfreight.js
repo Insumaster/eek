@@ -42,7 +42,7 @@ supplies = function (st, c) { return st.civic ? false : civicSupBase(st, c); };
 
 // pay: full up to the month's amount, half for the rest
 const monthNo = () => Math.floor(G.day / 30);
-function civicGot(st) { const m = monthNo(); if (!st.cm || st.cm.m !== m) st.cm = { m, n: 0 }; return st.cm; }
+function civicGot(st) { const m = monthNo(); if (!st.cm || st.cm.m !== m) st.cm = { m, n: 0, l: st.cm && st.cm.m === m - 1 ? st.cm.n : 0 }; return st.cm; } // n: this month, l: the month before
 const civicArrive = arrive;
 arrive = function (v, st) {
   if (!st || !st.civic || !(v.load > 0) || v.loadFrom === st.id || !accepts(st, v.cargo)) return civicArrive(v, st);
@@ -70,7 +70,43 @@ function civicPickDraw(a) {
 function civicFreightHtml(t) {
   const rows = Object.keys(CIVIC_TAKES).filter(c => Object.values(t.civic || {}).includes(c)).map(c => {
     const st = civicStopOf(t, c), n = st && st.cm && st.cm.m === monthNo() ? st.cm.n : 0;
-    return `<div class="row muted">${CIVIC[c].i} ${CIVIC[c].n} takes ${CIVIC_TAKES[c].map(q => CARGO[q].i).join(' ')} by truck – this month ${n} of ${CIVIC_MONTH[c]} at full pay</div>`;
+    return `<div class="row"><button class="chip" data-a="civ" data-v="${c}">${CIVIC[c].i} ${CIVIC[c].n}</button> <span class="muted">Takes ${CIVIC_TAKES[c].map(q => CARGO[q].i).join(' ')} by truck – this month ${n} of ${CIVIC_MONTH[c]} at full pay</span></div>`;
   });
   return rows.length ? rows.join('') + (civicSupplied(t) ? '<div class="row acc">📈 Supplied – the town grows a little faster</div>' : '<div class="row muted">💡 Give a truck the building itself as a stop – no goods yard needed.</div>') : '';
+}
+
+// ---------- tap the building: what it takes, like an industry ----------
+// the market or store under a tap: its own tile, or its walls and roof when they cover the houses, trees or grass behind
+function civicTapped(t, w) {
+  const i = idx(t.x, t.y), f = civicFreightAt(i), o = occ[i]; if (f) return f;
+  if ((o && o.k !== 'h') || G.road[i] || G.rail[i]) return null;
+  let best = null, bd = depth(t.x + 0.5, t.y + 0.5);
+  for (const tn of G.towns) for (const k in (tn.civic || {})) {
+    if (!CIVIC_TAKES[tn.civic[k]]) continue;
+    const x = +k % N, y = (+k / N) | 0, d = depth(x + 0.5, y + 0.5); if (d <= bd) continue;
+    const s = townSprite(x, y, tn), p = iso(x + 0.5, y + 0.5), l = p.x - s.ax, u = p.y - s.ay; if (w.x < l || w.y < u || w.x >= l + s.c.width || w.y >= u + s.c.height) continue;
+    if (!s.c.getContext('2d').getImageData(Math.floor(w.x - l), Math.floor(w.y - u), 1, 1).data[3]) continue;
+    const g = civicFreightAt(+k); if (g) { best = g; bd = d; }
+  }
+  return best;
+}
+function openCivic(f) {
+  selSt = null;
+  openPanel(() => {
+    const C = CIVIC[f.c], st = civicStopOf(f.t, f.c), M = st && st.cm, m = monthNo(), lim = CIVIC_MONTH[f.c];
+    const now = M && M.m === m ? M.n : 0, last = M ? (M.m === m ? M.l || 0 : M.m === m - 1 ? M.n : 0) : 0;
+    const trucks = st ? G.vehicles.filter(v => !v.own && v.orders && v.orders.includes(st.id)).length : 0;
+    return {
+      html: `<h3>${C.i} <span>${C.n}</span> – ${esc(f.t.name)}</h3>
+      <div class="row"><button class="chip" data-a="town">🏘️ ${esc(f.t.name)}</button></div>
+      <div class="row"><span>Accepts:</span> ${CIVIC_TAKES[f.c].map(c => `<b>${CARGO[c].i} <span>${CARGO[c].n}</span></b>`).join(', ')}</div>
+      <div class="row"><span>Delivered last month:</span> <b>${Math.round(last)}</b></div>
+      <div class="row">This month: <b>${Math.round(now)}</b> of ${lim} at full pay</div>
+      <div class="row muted">More than that is paid half.</div>
+      <div class="row">🚚 Your trucks that stop here: <b>${trucks}</b></div>
+      ${civicSupplied(f.t) ? '<div class="row acc">📈 Supplied – the town grows a little faster</div>' : ''}
+      ${!st && civicCurb(f.i) < 0 ? '<div class="row neg">There is no free road right outside, so trucks cannot get here yet.</div>' : '<div class="row muted">💡 Give a truck the building itself as a stop – no goods yard needed.</div>'}`,
+      h: { town: () => goTown(f.t) },
+    };
+  }, true);
 }

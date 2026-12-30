@@ -49,7 +49,7 @@ function drawBoatPick() {
   for (const o of boatHubs(P.people)) {
     const on = o.id === P.a, why = on ? '' : boatPickWhy(P, o), p = iso(o.x + 1, o.y + 1), r = Math.max(44, 20 * u), col = on ? '#ffd84a' : why ? '#9aa0a8' : '#4ee07a';
     ctx.globalAlpha = on || why ? 1 : blink; ctx.strokeStyle = col; ctx.lineWidth = 4 * u; ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r / 2, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
-    const txt = (on ? '✓ ' : why ? '⛔ ' : '') + o.name, y = p.y - r / 2 - 14 * u; ctx.font = `bold ${12 * u}px Barlow,sans-serif`; const w = ctx.measureText(txt).width + 12 * u;
+    const txt = (on ? '✓ ' : why ? '⛔ ' : '') + trLabel(o.name), y = p.y - r / 2 - 14 * u; ctx.font = `bold ${12 * u}px Barlow,sans-serif`; const w = ctx.measureText(txt).width + 12 * u;
     ctx.fillStyle = 'rgba(10,16,24,.9)'; rrect(p.x - w / 2, y - 9 * u, w, 18 * u, 5 * u); ctx.fill(); ctx.fillStyle = col; ctx.fillText(txt, p.x, y + 0.5 * u);
   }
   ctx.restore();
@@ -88,7 +88,7 @@ function openYard(d, start) {
     if (b.b != null && (!hubs.includes(G.inds[b.b]) || whyB(G.inds[b.b]))) b.b = null;
     if (b.b == null && b.a != null && !b.asked) { const ok = hubs.filter(o => !whyB(o)); if (ok.length === 1) b.b = ok[0].id; }
     const A = b.a != null ? G.inds[b.a] : null, B = b.b != null ? G.inds[b.b] : null, cargos = b.people ? ['pass'] : shipCargos(m);
-    if (!b.cset || !cargos.includes(b.cargo)) { b.cset = false; b.cargo = A ? cargos.slice().sort((p, q) => boatWaits(A, q) - boatWaits(A, p))[0] : orElse(cargos.includes(b.cargo) ? b.cargo : null, cargos[0]); }
+    if (!b.cset || !cargos.includes(b.cargo)) { b.cset = false; b.cargo = A ? cargos.slice().sort((p, q) => boatWaits(A, q) - boatWaits(A, p) || quayMakes(A, q).length - quayMakes(A, p).length)[0] : orElse(cargos.includes(b.cargo) ? b.cargo : null, cargos[0]); }
     const price = linePrice('ship', m), run = LINE.ship.run * M.run, way = A && B ? waterWay(A, B, big) : null, ok = way && G.money >= price, wait = A ? boatWaits(A, b.cargo) : 0;
     const days = way ? Math.max(0.5, Math.round(wayLen(way, big) / LINE_TPD[m] * 10) / 10) : 0, earn = way ? M.cap * Math.max(SHIP_MIN, way.length) * CARGO[b.cargo].rate * LINE.ship.pay * (M.pay || 1) : 0;
     return {
@@ -103,7 +103,7 @@ function openYard(d, start) {
       <div class="row"><b>${t('Sails to')}:</b>${hubSelect('b', hubs.filter(o => o.id !== b.a), b.b, whyB)}</div>
       <button class="chip" data-a="map">🗺️ ${t('Choose the two harbours on the map')}</button>
       ${way ? `<div class="row">↔️ ${t('{n} tiles · {d} days each way', { n: way.length, d: days })}<br>💰 ${t('A full boat earns about {p} a trip', { p: fmt(Math.round(earn / 100) * 100) })}</div>` : ''}
-      ${way ? slowNote(way, big) : ''}${way && !wait ? `<div class="row neg">⚠️ ${b.cargo === 'pass' ? t('Nobody waits at {h} yet.', { h: esc(A.name) }) : t('No {c} waits at {h} yet. Bring it with a train or truck to a station next to the harbour.', { c: t(CARGO[b.cargo].n).toLowerCase(), h: esc(A.name) })}</div>` : ''}
+      ${way ? slowNote(way, big) : ''}${way && !wait ? (b.cargo === 'pass' ? `<div class="row neg">⚠️ ${t('Nobody waits at {h} yet.', { h: esc(A.name) })}</div>` : quayEmpty(A, b.cargo) ? `<div class="row neg">${quayEmpty(A, b.cargo)}</div>` : `<div class="row acc">${t('🏭 {f} fills the harbour by itself once the boat is bought.', { f: esc(quayMakes(A, b.cargo)[0].name) })}</div>`) : ''}
       <button class="chip ${b.full ? 'on' : ''}" data-a="full">⏳ ${t('Wait for a full load')}</button>`}
       <button class="big" data-a="ok" ${ok ? '' : 'disabled style="opacity:.5"'}>${t('Buy {n} →', { n: M.n })}</button>
       <div class="row muted">🛠️ ${t('It is built here in {n} days and then sails to its harbour.', { n: YARD_DAYS(m) })}</div>`,
@@ -131,7 +131,7 @@ openHub = function (d) {
     const list = o => Object.keys(o || {}).filter(c => o[c] >= 1).map(c => `${CARGO[c].i} ${Math.floor(o[c])}`).join(' · ') || `<span class="muted">${t('nothing')}</span>`;
     return {
       html: `<h3>${IND[d.type].i} ${esc(d.name)}</h3>
-      <div class="row muted">${people ? t('People from the houses nearby come here, and more if a bus or tram stops next to it.') : t('A station next to the harbour delivers cargo here, and takes on what the boats bring.')}</div>
+      <div class="row muted">${people ? t('People from the houses nearby come here, and more if a bus or tram stops next to it.') : t('Boats load and deliver within {n} tiles of the harbour, like a freight station. For places further away, use a train or truck to a station next to the harbour.', { n: QUAY_R })}</div>${people ? '' : quayHtml(d)}
       <div class="row"><b>${t('Waiting to leave')}:</b> ${list(d.out)}</div>
       ${people ? '' : `<div class="row"><b>${t('Arrived, waiting for a train or truck')}:</b> ${list(d.inbox)}</div>`}
       ${seaNote(d)}
@@ -203,13 +203,13 @@ function boatTroubles(L) {
   if (lineNoWay(L)) out.push(t('⚠️ No water all the way between the harbours. Dig a ⛏️ canal or change the route.'));
   const a = hubOf(L.a), b = hubOf(L.b), c = t(CARGO[L.cargo].n).toLowerCase(); if (!a || !b) return out;
   if (L.broken > G.day) out.push(t('💨 Broken down'));
-  if (boatHolds(L) && boatWaits(a, L.cargo) < 1 && !L.load) out.push(L.cargo === 'pass' ? t('⚠️ Nobody waits at {h}. Let a bus stop next to the terminal.', { h: esc(a.name) }) : t('⚠️ No {c} waits at {h}. Bring it with a train or truck to a station next to the harbour.', { c, h: esc(a.name) }));
+  if (boatHolds(L) && boatWaits(a, L.cargo) < 1 && !L.load) out.push(L.cargo === 'pass' ? t('⚠️ Nobody waits at {h}. Let a bus stop next to the terminal.', { h: esc(a.name) }) : quayEmpty(a, L.cargo));
   if (L.state !== 'yard' && svcDue(L)) {
     if (!yardFor(a, lineModelKey(L))) out.push(t('⚠️ It needs a service, but no 🛠️ boat depot can be reached.'));
     else if (boatAuto(L) && G.money < svcCost(L) * 2) out.push(t('⚠️ It needs a service, but there is too little money.'));
   }
   if (L.cargo !== 'pass') for (const h of [b, a]) { const n = Math.floor((h.inbox && h.inbox[L.cargo]) || 0); if (n >= 100) { out.push(t('⚠️ {n} t of {c} is left at {h}. A train or truck must take it on from there.', { n, c, h: esc(h.name) })); break; } }
-  return out;
+  return out.filter(Boolean);
 }
 
 // ---------- the boat's page ----------

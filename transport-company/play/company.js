@@ -110,7 +110,7 @@ const canReplace = v => !v.own && curYear() > modelEnd(v);
 function oldNote(to, o) {
   if (curYear() <= to) return '';
   const old = o.kind ? isOldLine(o) : isOldV(o);
-  return `<div class="row" style="color:#ffd84a">⚠️ No longer made since ${to}${old ? ' – it is old and breaks down now and then. 🔄 Replace it with a new one.' : ` – it starts to break down ${Math.max(to + 5, Math.ceil(curYear() + 20 - yearsSince(o)))}.`}</div>`;
+  return `<div class="row" style="color:#ffd84a">⚠️ No longer made since ${to}${old ? ' – it is old and breaks down now and then. 🔄 Replace it with a new one.' : ` – it starts to break down in ${Math.max(to + 5, Math.ceil(curYear() + 20 - yearsSince(o)))}.`}</div>`;
 }
 const dailyWearCompany = dailyWear;
 dailyWear = function () {

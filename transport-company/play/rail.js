@@ -102,11 +102,18 @@ function sections() {
   return secOf;
 }
 const resList = u => u.resSec == null ? [] : Array.isArray(u.resSec) ? u.resSec : [u.resSec];
+// the blocks a train stands in: kept until it has moved or the blocks have changed (trainTiles gives a new set then)
+const trainSecsMemo = new WeakMap();
+function trainSecs(u) {
+  const tt = trainTiles(u), s = sections(); let c = trainSecsMemo.get(tt);
+  if (!c || c.s !== s) { const a = []; for (const t of tt) if (s[t] >= 0 && !a.includes(s[t])) a.push(s[t]); c = { s, a }; trainSecsMemo.set(tt, c); }
+  return c.a;
+}
 function busySections(self) {
   const s = sections(), out = new Set();
   for (const u of G.vehicles) {
     if (u === self || u.type !== 'tag') continue;
-    for (const t of trainTiles(u)) if (s[t] >= 0) out.add(s[t]);
+    for (const b of trainSecs(u)) out.add(b);
     for (const r of resList(u)) out.add(r);
     // the tile the train has driven onto counts even before its nose is past the tile edge (short trains)
     if (u.state !== 'depot' && u.lastT >= 0 && s[u.lastT] >= 0) out.add(s[u.lastT]);

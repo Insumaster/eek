@@ -1,9 +1,10 @@
 'use strict';
 // ===================== Pixel Transport Company =====================
 const N = 384, TS = 32, TW = 64, TH = 32, OX = N * TW / 2;
-const GAME_NAME = "Pixel Transport Company", VERSION = "beta 0.45", BUILD = "2026-12-23", STUDIO = "PIXEL GAMES by EEK";
+const GAME_NAME = "Pixel Transport Company", VERSION = "beta 0.46", BUILD = "2026-12-28", STUDIO = "PIXEL GAMES by EEK";
 const TOWNS_PER_MAP = 10; // a 128 x 128 map
 const bigList = l => l.concat(typeof regionExtra === 'function' ? regionExtra() : []); // 20 industries per map: the 15 of the region and 5 more
+const BLOCKER = new WeakMap(); // road vehicle -> the one it waits behind; kept out of G, because two that wait for each other cannot be saved as JSON
 const SAVE_KEY = 'ptc_slot_', META_KEY = 'ptc_meta_', SAVE_VERSION = 1, SLOTS = 3;
 let SLOT = 1;
 const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
@@ -1116,7 +1117,7 @@ function headOf(v) {
   return nx && Math.hypot(nx[0] - v.px, nx[1] - v.py) > 0.001 ? Math.atan2(nx[1] - v.py, nx[0] - v.px) : v.dir;
 }
 function roomAhead(v) {
-  v._blk = null;
+  BLOCKER.delete(v); if (v._blk) delete v._blk; // older saves carry a copy of it
   const dir = headOf(v), fx = Math.cos(dir), fy = Math.sin(dir); let room = Infinity;
   for (const u of G.vehicles) {
     if (u === v || u.type === 'tag' || u.state === 'depot') continue;
@@ -1125,11 +1126,12 @@ function roomAhead(v) {
     const along = dx * fx + dy * fy, side = Math.abs(-dx * fy + dy * fx);
     if (side > 0.3 || along < -0.01) continue;
     if (along < 0.01 && u.id > v.id) continue; // side by side: the older one goes first
-    const rr = along - ROAD_GAP - (u.type === 'langtradare' ? TRAILER_GAP : u.type === 'sparv' ? Math.max(0, tramLen(u) - 0.2) : 0); if (rr < room) v._blk = u;
+    const rr = along - ROAD_GAP - (u.type === 'langtradare' ? TRAILER_GAP : u.type === 'sparv' ? Math.max(0, tramLen(u) - 0.2) : 0); if (rr < room) BLOCKER.set(v, u);
     room = Math.min(room, along - ROAD_GAP - (u.type === 'langtradare' ? TRAILER_GAP : u.type === 'sparv' ? Math.max(0, tramLen(u) - 0.2) : 0));
   }
   return room;
 }
+let SIG_SWAP = 0.5; // days
 function updateVehicle(v, dt) {
   const T = VT[v.type];
   const c = runOf(v) * (typeof ageRunF === 'function' ? ageRunF(v) : 1) / 360 * dt; G.money -= c; G.costYear += c; v.profitThis -= c; if (!v.own) yrData().run += c;
@@ -1200,7 +1202,7 @@ function updateVehicle(v, dt) {
     if (room <= 0) {
       if (!v.status) v.status = 'In a queue'; v.queued = true; v.qTime = (v.qTime || 0) + dt;
       // gridlock: the ones in front wait, in a ring, for this one – it squeezes through
-      if (v.qTime > 2) { let u = v._blk, k = 0; while (u && u !== v && k++ < 8) u = u.queued ? u._blk : null; if (u === v) { v.ghost = 1.5; v.qTime = 0; } }
+      if (v.qTime > 2) { let u = BLOCKER.get(v), k = 0; while (u && u !== v && k++ < 8) u = u.queued ? BLOCKER.get(u) : null; if (u === v) { v.ghost = 1.5; v.qTime = 0; } }
       return;
     }
     v.qTime = 0;
@@ -1224,9 +1226,9 @@ function updateVehicle(v, dt) {
     if (v.type !== 'tag' && v.status === 'Waiting at a level crossing') v.status = '';
     if (v.type === 'tag' && ti !== v.lastT) {
       const entering = isSignal(ti) || v.mustCheck; // 🚦 a signal you placed: wait at red until the block behind it is free (also after a new way was picked at a red light)
-      if ((entering || isJunction(ti)) && v.sigLook !== ti) { // once at each signal and switch: is there a free way round what is taken ahead?
+      if ((entering || isJunction(ti)) && v.sigLook !== ti && !(G.day - v.sigSwap < SIG_SWAP)) { // once at each signal and switch: is there a free way round what is taken ahead?
         v.sigLook = ti;
-        if (freeWayAtSignal(v, v.goDepot ? depById(v.goDepot) : stById(v.orders[v.ord]))) continue;
+        if (freeWayAtSignal(v, v.goDepot ? depById(v.goDepot) : stById(v.orders[v.ord]))) { v.sigSwap = G.day; continue; } // then not again for half a day while it stands there: two equally good ways made it change its mind for ever
       }
       if (entering && !canEnterBlock(v, ti, v.pi) && !(typeof deadlockGo === 'function' && deadlockGo(v, v.pi))) {
         v.status = 'Waiting at a red signal'; v.redAt = v.lastT; if (v.redSince == null) v.redSince = G.day; v.redWait = (v.redWait || 0) + dt;
@@ -1237,7 +1239,7 @@ function updateVehicle(v, dt) {
       }
       v.mustCheck = false;
       if (v.lastT !== undefined && v.lastT >= 0) v.hd = dirBetween(v.lastT, ti);
-      v.lastT = ti; v.redAt = null; v.redSince = null; v.stuckNote = false; v.redWait = 0; v.sigLook = null; if (v.status === 'Waiting at a red signal') v.status = '';
+      v.lastT = ti; v.redAt = null; v.redSince = null; v.stuckNote = false; v.redWait = 0; v.sigLook = null; v.sigSwap = null; if (v.status === 'Waiting at a red signal') v.status = '';
       if (v.resSec != null) { const r = resList(v).filter(x => x !== sections()[ti]); v.resSec = r.length ? r : null; }
       if (v.resT) pruneResT(v);
     }
@@ -1342,7 +1344,7 @@ function save(silent) {
     localStorage.setItem(META_KEY + SLOT, JSON.stringify({ version: SAVE_VERSION, company: G.company, year: baseYear() + Math.floor(G.day / 360), money: G.money, vehicles: G.vehicles.length }));
     if (!silent) toast('💾 Game saved');
   }
-  catch (e) { if (!silent) toast('Could not save: ' + e.message); }
+  catch (e) { logError('Could not save', e); toast('Could not save: ' + e.message, 8000); } // never silent: the player must know
 }
 function load(slot) {
   const raw = localStorage.getItem(SAVE_KEY + slot); if (!raw) return false;
@@ -1362,7 +1364,7 @@ function load(slot) {
 }
 
 // ===================== camera & rendering =====================
-const cv = $('#cv'), ctx = cv.getContext('2d');
+const cv = $('#cv'); let ctx = cv.getContext('2d'); // vehsprite.js swaps it while it makes a picture
 let dpr = 1, vw = 0, vh = 0;
 const cam = { x: 0, y: 0, z: 1 };
 const iso = (tx, ty, z = 0) => { const [u, v] = rotPt(tx, ty); return { x: OX + (u - v) * TW / 2, y: (u + v) * TH / 2 - z }; };
@@ -1623,7 +1625,7 @@ function render(dtReal) {
     if (G.rail[i] && wireSet().has(i)) D.push({ d: depth(x + 0.5, y + 0.5) + 0.35, fn: () => drawWireTile(x, y) });
     if (G.tram && G.tram.length && tramHas(i)) D.push({ d: depth(x + 0.5, y + 0.5) + 0.36, fn: () => drawTramWire(x, y) });
     if (!o) { if (G.terrain[i] === 2 && !G.road[i] && !G.rail[i]) D.push({ d: depth(x + 0.5, y + 0.5), s: (typeof climTree === 'function' && climTree(x, y)) || forestSprite((hash(x * 3 + 1, y * 7 + 2) * 12) | 0), p, t: 1 }); continue; }
-    if (o.k === 'h') D.push({ d: depth(x + 0.5, y + 0.5), s: townSprite(x, y, G.towns[o.t]), p, t: 1 });
+    if (o.k === 'h') D.push({ d: depth(x + 0.5, y + 0.5), s: townSprite(x, y, G.towns[o.t]), p, t: !(seeThrough && civicFreightAt(i)) }); // the market and the store, where trucks deliver, stay visible with 👻
     else if (o.k === 'd') { const dp = depById(o.id), flip = ROT % 2 === 1; D.push({ d: depth(x + 0.5, y + 0.5) + 0.3, s: dp && dp.net === 'tram' ? tramDepotSprite(tramHoriz(x, y) !== flip) : dp && dp.net === 'road' ? (dp.kind === 'truck' ? truckDepotSprite(roadHoriz(x, y) !== flip) : busDepotSprite(roadHoriz(x, y) !== flip)) : depotSprite(railHoriz(x, y) !== flip), p }); }
     else if (o.k === 'c') { const q = o.site, st = Math.min(3, Math.floor((G.day - q.start) / (q.until - q.start) * 4)); D.push({ d: depth(x + 0.5, y + 0.5), s: scaffoldSprite(q.kind, st), p }); }
     else if (o.k === 's') { const st = stById(o.id); if (st) for (const e of stationSprites(st, x, y)) { e.p = p; D.push(e); } }
@@ -1673,21 +1675,22 @@ function render(dtReal) {
   if (cam.z > 0.45) {
     ctx.font = `bold ${Math.round(10 / Math.min(1, cam.z))}px system-ui,sans-serif`;
     for (const d of visInds) {
-      const h0 = indSz(d) / 2, p = iso(d.x + h0, d.y + h0, 58), txt = IND[d.type].i + ' ' + d.name, w = ctx.measureText(txt).width + 12, hh = 16 / Math.min(1, cam.z); signs.push({ x: p.x - w / 2, y: p.y - hh / 2, w, h: hh });
+      const h0 = indSz(d) / 2, p = iso(d.x + h0, d.y + h0, 58), txt = IND[d.type].i + ' ' + trLabel(d.name), w = ctx.measureText(txt).width + 12, hh = 16 / Math.min(1, cam.z); signs.push({ x: p.x - w / 2, y: p.y - hh / 2, w, h: hh });
       ctx.fillStyle = 'rgba(40,28,12,.85)'; rrect(p.x - w / 2, p.y - hh / 2, w, hh, 4); ctx.fill();
       ctx.strokeStyle = '#e0a020'; ctx.lineWidth = 1.2 / Math.min(1, cam.z); ctx.stroke();
       ctx.fillStyle = '#ffe6b0'; ctx.fillText(txt, p.x, p.y + 0.5);
     }
   }
   signBoxes = signs;
+  if (typeof civicSelDraw === 'function') civicSelDraw();
   // floating texts
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (let k = fxs.length - 1; k >= 0; k--) {
     const f = fxs[k]; f.t += dtReal; if (f.t > 2) { fxs.splice(k, 1); continue; }
     const p = iso(f.x, f.y, 26 + f.t * 22);
-    ctx.globalAlpha = Math.min(1, 2 - f.t); ctx.font = `bold ${Math.round(14 / cam.z)}px system-ui,sans-serif`;
-    ctx.fillStyle = '#000'; ctx.fillText(f.text, p.x + 1 / cam.z, p.y + 1 / cam.z);
-    ctx.fillStyle = f.col; ctx.fillText(f.text, p.x, p.y);
+    ctx.globalAlpha = Math.min(1, 2 - f.t); ctx.font = `bold ${Math.round(14 / cam.z)}px system-ui,sans-serif`; const text = trLabel(f.text);
+    ctx.fillStyle = '#000'; ctx.fillText(text, p.x + 1 / cam.z, p.y + 1 / cam.z);
+    ctx.fillStyle = f.col; ctx.fillText(text, p.x, p.y);
     ctx.globalAlpha = 1;
   }
 }
@@ -1864,7 +1867,7 @@ function onTap(sxp, syp) {
     for (const [x, y] of spots) { const q = iso(x, y, 6), d = Math.hypot(q.x - w.x, q.y - w.y); if (d < bd) { bd = d; best = v; } }
   }
   if (best) return openVehicle(best);
-  const o = occ[idx(t.x, t.y)];
+  const o = occ[idx(t.x, t.y)], cv = civicTapped(t, w); if (cv) return openCivic(cv);
   if (!o) { closePanel(); return; }
   if (o.k === 's') openStation(stById(o.id));
   else if (o.k === 'h') openTown(G.towns[o.t]);
@@ -2056,7 +2059,7 @@ function openTown(t) {
       <div class="row"><button class="chip" data-a="ren">✏️ Rename</button></div>
       <div class="row">Population: <b>${townPop(t).toLocaleString('en-US')}</b> <span class="muted">of at most ${t.cap.toLocaleString('en-US')}</span></div>
       <div class="row">${[1, 2, 3, 4, 5].map(l => { const n = t.houses.filter(i => !civicAt(t, i) && levelOf(t, i) === l).length; return n ? `${LV_NAME[l]}: <b>${n}</b>` : ''; }).filter(Boolean).join(' · ')}</div>
-      ${Object.keys(t.civic).length ? `<div class="row">${Object.values(t.civic).map(c => CIVIC[c].i + ' ' + CIVIC[c].n).join(' · ')}</div>` : ''}
+      ${Object.values(t.civic).some(c => !CIVIC_TAKES[c]) ? `<div class="row">${Object.values(t.civic).filter(c => !CIVIC_TAKES[c]).map(c => CIVIC[c].i + ' ' + CIVIC[c].n).join(' · ')}</div>` : ''}
       ${typeof civicFreightHtml === 'function' ? civicFreightHtml(t) : ''}
       <div class="row">Stations: ${sts.map(s => s.name).join(', ') || 'None yet'}</div>
       <div class="row muted">Towns that are served regularly grow faster. Houses grow bigger the closer they are to a passenger station: towers next to it, cottages at the edge. Towns with many houses accept goods.</div>`,
@@ -2072,12 +2075,12 @@ function openInd(d) {
     return {
       html: `<h3>${D.i} ${d.name}</h3>
       ${D.prod ? `<div class="row">Produces: ${prodsOf(D).map(c => CARGO[c].i + ' ' + CARGO[c].n).join(' and ')}${!D.acc.length ? ` (~${d.rate} tons/month)` : ''}</div>
-      <div class="row">Last month: ${Math.round(d.lProd)} produced, <b>${pct}%</b> transported</div>${typeof unusedNote === 'function' ? unusedNote(d) : ''}` : ''}
+      <div class="row">Last month: ${Math.round(d.lProd)} produced, <b>${pct}% transported</b></div>${typeof unusedNote === 'function' ? unusedNote(d) : ''}` : ''}
       ${d.type === 'skog' ? `<div class="row ${d.treeF < 0.5 ? 'neg' : ''}">🌳 Trees nearby: <b>${orElse(d.trees, '?')}</b> – timber comes from the trees around the forest${d.treeF < 1 ? `, so it only gives <b>${Math.round(orElse(d.treeF, 1) * 100)}%</b> now. Leave room and the trees grow back` : ''}</div>` : ''}
       ${D.acc.length ? `<div class="row">Accepts: ${D.acc.map(c => CARGO[c].i + ' ' + CARGO[c].n).join(', ')} · delivered last month: ${Math.round(d.lDel)}</div>` : ''}
       ${D.acc.length && D.prod ? `<div class="row muted">Turns incoming ${D.acc.map(c => CARGO[c].n.toLowerCase()).join(', ')} into ${prodsOf(D).map(c => CARGO[c].n.toLowerCase()).join(' and ')}.</div>` : ''}
       ${D.prod && TOWN_TAKES[D.prod] ? `<div class="row muted">${CARGO[D.prod].i} ${CARGO[D.prod].n} go to towns – a station that reaches ${TOWN_TAKES[D.prod]}+ houses.</div>` : ''}
-      <div class="row muted">Build a stop or station next to it to pick up or deliver cargo.</div>`,
+      ${typeof quayNote === 'function' ? quayNote(d) : ''}<div class="row muted">Build a stop or station next to it to pick up or deliver cargo.</div>`,
     };
   }, true);
 }

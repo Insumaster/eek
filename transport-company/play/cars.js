@@ -78,11 +78,14 @@ tick = function (dt) { tickCars(dt); updateCars(dt); };
 function pushCars(D, vis) {
   if (carsG !== G) return;
   for (const c of cars) {
+    // zooming out thins the traffic: each car fades away at its own zoom, from 1 down to 0.55 (your own vehicles always show)
+    if (c.z == null) c.z = 0.55 + Math.random() * 0.37;
+    const al = Math.min(1, (cam.z - c.z) / 0.08); if (al <= 0) continue;
     const ax = c.a % N + 0.5, ay = ((c.a / N) | 0) + 0.5, bx = c.b % N + 0.5, by = ((c.b / N) | 0) + 0.5;
     const dx = bx - ax, dy = by - ay, dir = Math.atan2(dy, dx);
     const px = ax + dx * c.f - dy * 0.08, py = ay + dy * c.f + dx * 0.08; // right-hand lane
     if (!vis(iso(px, py))) continue;
-    D.push({ d: depth(px, py), fn: () => pitDraw(px, py, () => drawCar(px, py, dir, c)) });
+    D.push({ d: depth(px, py), fn: () => pitDraw(px, py, () => { const g = ctx.globalAlpha; ctx.globalAlpha = g * al; drawCar(px, py, dir, c); ctx.globalAlpha = g; }) });
   }
 }
 function drawCar(px, py, dir, c) {

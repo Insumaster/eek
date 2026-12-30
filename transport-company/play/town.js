@@ -50,9 +50,26 @@ function maxLevelAt(t, i) {
 }
 const nextToRoad = (x, y) => DIRS.some(([a, b]) => inb(x + a, y + b) && G.road[idx(x + a, y + b)]);
 function townRadius(t) { return Math.min(12, 3 + Math.floor(Math.sqrt(t.houses.length) * 1.2)); }
+// A town grows outwards from where it stands: new houses and roads come within 3 tiles of its houses and passenger
+// stations, never by a lonely road at a farm further off. A part that is cut off (by water, say) counts from 15 houses.
+const TOWN_GAP = 3, TOWN_PART = 15;
+function townTiles(t) {
+  const left = new Set(t.houses), out = new Set();
+  for (const s of G.stations) if (s.kind !== 'goods' && s.kind !== 'freight' && Math.max(Math.abs(s.x - t.x), Math.abs(s.y - t.y)) <= 16) for (const i of s.tiles || [idx(s.x, s.y)]) left.add(i);
+  const part = from => {
+    const q = [from]; left.delete(from);
+    for (let k = 0; k < q.length; k++) { const x = q[k] % N, y = (q[k] / N) | 0; for (let b = -TOWN_GAP; b <= TOWN_GAP; b++) for (let a = -TOWN_GAP; a <= TOWN_GAP; a++) { if (!inb(x + a, y + b)) continue; const j = idx(x + a, y + b); if (left.delete(j)) q.push(j); } }
+    return q;
+  };
+  for (const i of part(idx(t.x, t.y))) out.add(i);
+  const homes = new Set(t.houses);
+  while (left.size) { const q = part(left.values().next().value); if (q.filter(i => homes.has(i)).length >= TOWN_PART) for (const i of q) out.add(i); }
+  return out;
+}
+function byTown(T, x, y) { for (let b = -TOWN_GAP; b <= TOWN_GAP; b++) for (let a = -TOWN_GAP; a <= TOWN_GAP; a++) if (inb(x + a, y + b) && T.has(idx(x + a, y + b))) return true; return false; }
 function freeHouseSpots(t, rad) {
-  const out = [];
-  for (let y = t.y - rad; y <= t.y + rad; y++) for (let x = t.x - rad; x <= t.x + rad; x++) if (inb(x, y) && canHouse(idx(x, y)) && nextToRoad(x, y)) out.push(idx(x, y));
+  const out = [], T = townTiles(t);
+  for (let y = t.y - rad; y <= t.y + rad; y++) for (let x = t.x - rad; x <= t.x + rad; x++) if (inb(x, y) && canHouse(idx(x, y)) && nextToRoad(x, y) && byTown(T, x, y)) out.push(idx(x, y));
   return out;
 }
 function placeCivic(t, c) {
@@ -99,13 +116,14 @@ function growTown(t) {
   // extend a road so there is room for more houses
   const rad = townRadius(t);
   if (Math.random() < 0.4 && openRoadEnd(t, rad)) return true;
+  const T = townTiles(t);
   for (let k = 0; k < 30; k++) {
     const x = t.x + RI(-rad, rad), y = t.y + RI(-rad, rad); if (!inb(x, y) || !G.road[idx(x, y)]) continue;
     { const o0 = occ[idx(x, y)]; if (o0 && o0.k === 's' && (stById(o0.id) || {}).kind === 'central') continue; } // no road out of the back of a bus central
     const [a, b] = DIRS[RI(0, 3)], nx = x + a, ny = y + b; if (!inb(nx, ny)) continue;
     const ni = idx(nx, ny);
     if (G.terrain[ni] === 1 || occ[ni] || G.road[ni] || G.rail[ni]) continue;
-    if (Math.max(Math.abs(nx - t.x), Math.abs(ny - t.y)) > rad + 1) continue;
+    if (Math.max(Math.abs(nx - t.x), Math.abs(ny - t.y)) > rad + 1 || !byTown(T, nx, ny)) continue;
     G.road[ni] = 1; if (G.terrain[ni] === 2) G.terrain[ni] = 0; redrawAround(nx, ny); return true;
   }
   return false;

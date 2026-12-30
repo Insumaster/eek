@@ -12,8 +12,10 @@ try { LANG = localStorage.getItem('ptc-lang') || (navigator.language || 'en').sl
 if (!LANG_NAMES[LANG]) LANG = 'en';
 function t(s, v) {
   const L = LANGS[LANG], r = (L && L[s]) || s;
-  return v ? r.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m)) : r;
+  return v ? r.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? tPart(v[k]) : m)) : r;
 }
+// a part put into a text: the name of an industry, a boat and so on is translated too
+function tPart(x) { if (typeof x !== 'string' || LANG === 'en' || !/[A-Za-z]{3}/.test(x)) return x; const w = trWord(x); return w != null ? w : orElse(trName(x), x); }
 // A game date: "16 okt 1969", or 1969年10月16日 in Japanese and Chinese.
 function tDate(day, mo, y) { return LANG === 'ja' || LANG === 'zh' ? `${y}年${mo + 1}月${day}日` : `${day}${LANG === 'de' ? '.' : ''} ${t(MON[mo])} ${y}`; }
 function setLang(c) { LANG = LANG_NAMES[c] ? c : 'en'; try { localStorage.setItem('ptc-lang', LANG); } catch (e) { } }
@@ -51,34 +53,97 @@ function trPats() {
     if (!/\{\d+\}/.test(k)) continue;
     const lits = k.split(/\{\d+\}/), order = [...k.matchAll(/\{(\d+)\}/g)].map(m => +m[1]);
     const anchor = lits.reduce((a, b) => (b.length > a.length ? b : a), '');
-    const lit = lits.join('').trim().length; if (lit < 3) continue; // "{0} {1}" would match anything
+    const lit = lits.join('').trim().length; if (lit < 3 && k !== '{0} hp') continue; // "{0} {1}" would match anything
     list.push({ k, anchor, order, lit, re: new RegExp('^' + lits.map((l, i) => esc(l) + (i < lits.length - 1 ? hole(l, lits[i + 1]) : '')).join('') + '$', 's') });
   }
   list.sort((a, b) => b.lit - a.lit || b.anchor.length - a.anchor.length); // the most specific first
   trPat = { lang: LANG, list }; trMemo = new Map(); return list;
 }
+// The names of goods, industries, town buildings and vehicles are also looked up inside a sentence ("crude oil" finds
+// "Crude Oil"), in small letters where the language writes them so.
+let trNounMap = null;
+function trNouns() {
+  if (trNounMap) return trNounMap;
+  const M = new Map(), add = o => { for (const k in o) if (o[k] && typeof o[k].n === 'string') M.set(o[k].n.toLowerCase(), o[k].n); };
+  if (typeof CARGO !== 'undefined') add(CARGO); if (typeof IND !== 'undefined') add(IND); if (typeof CIVIC !== 'undefined') add(CIVIC); if (typeof VT !== 'undefined') add(VT);
+  if (typeof LINE !== 'undefined') add(LINE); if (typeof LINE_MODELS !== 'undefined') for (const k in LINE_MODELS) add(LINE_MODELS[k]);
+  if (typeof document !== 'undefined' && document.readyState !== 'loading') trNounMap = M; // all files are loaded
+  return M;
+}
+const low1 = x => x[0].toLowerCase() + x.slice(1), up1 = x => x[0].toUpperCase() + x.slice(1);
+function trWord(x) { // one whole text or word, also when only the first letter differs
+  const L = LANGS[LANG]; if (!x) return null; if (L[x] != null) return L[x];
+  const n = trNouns().get(x); if (n && L[n] != null) return LANG === 'de' ? L[n] : low1(L[n]);
+  if (/^[A-Z][a-z -]/.test(x) && / /.test(x) && L[low1(x)] != null) return up1(L[low1(x)]);
+  if (/^[A-Z]{3,}$/.test(x) && L[x[0] + x.slice(1).toLowerCase()] != null) return L[x[0] + x.slice(1).toLowerCase()].toUpperCase();
+  return null;
+}
+// "Bergamo Coal Mine" → "Bergamo kolgruva". A station's name is the player's own and stays as it is.
+const IND_NAME = { sv: (p, n) => p + ' ' + low1(n), de: (p, n) => n + ' ' + p, es: (p, n) => n + ' de ' + p, fr: (p, n) => n + ' ' + p, ja: (p, n) => p + n, zh: (p, n) => p + n };
+const NAME_ENDS = ['Airfield', 'Harbour', 'Boat Depot', 'Bus Depot', 'Truck Depot', 'Train Depot', 'Tram Depot', 'Metro Depot'];
+function trName(x) {
+  if (typeof G === 'undefined' || !G || !G.towns || !IND_NAME[LANG]) return null;
+  const same = o => o.name === x;
+  const m = x.match(/^(.*?)( \d+)?$/); if (!m) return null; const b = m[1], num = m[2] || '';
+  for (const n of Object.keys(IND).map(k => IND[k].n).concat(NAME_ENDS)) {
+    if (!b.endsWith(' ' + n)) continue;
+    const p = b.slice(0, -n.length - 1), tr = LANGS[LANG][n];
+    if (tr != null && G.towns.some(o => o.name === p)) return IND_NAME[LANG](p, tr) + num;
+  }
+  return G.towns.some(same) || G.stations.some(same) || (G.metro && G.metro.st.some(same)) || (G.mag && G.mag.st.some(same)) ? x : null;
+}
+const TR_AND = { sv: ' och ', de: ' und ', es: ' y ', fr: ' et ', ja: 'と', zh: '和' };
+function trList(k, re, deep, some) { // parts with commas, dots or arrows between: every part must be known
+  const parts = k.split(re); if (parts.length < 2) return null;
+  let hit = false; const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i]; if (i % 2) { out.push(p === ' and ' ? TR_AND[LANG] : p); continue; }
+    if (!/[A-Za-z]/.test(p)) { out.push(p); continue; }
+    const r = trKey(p.trim(), deep + 1); if (r == null) { if (some) { out.push(p); continue; } return null; }
+    hit = true; out.push(p.replace(p.trim(), () => r));
+  }
+  return hit ? out.join('') : null;
+}
 function trKey(k, deep) {
   const L = LANGS[LANG]; if (!L) return null;
-  if (L[k] != null) return L[k];
-  const m = k.match(/^([^A-Za-z\u00c0-\u024f]*)(.*?)([\s.:,;!?)\]\p{Extended_Pictographic}\uFE0F]*)$/su); // a number, emoji or sign before; punctuation or emoji after
+  trPats(); // empties the memory when the language has changed
+  let w = trWord(k); if (w != null) return w;
+  const dot = k.match(/^(.*[^.!?])([.!])$/s); if (dot && (w = trWord(dot[1])) != null) return w + (dot[2] === '.' && (LANG === 'ja' || LANG === 'zh') ? '。' : dot[2]);
+  const m = k.match(/^([^A-Za-z\u00c0-\u024f]*)(.*?)([\s\d.:,;!?()\]+–→·\p{Extended_Pictographic}\uFE0F]*)$/su); // a number, emoji or sign before; punctuation, numbers or emoji after
   const pre = m ? m[1] : '', core = m ? m[2] : k, post = m ? m[3] : '';
-  if (core && (pre || post) && L[core] != null) return pre + L[core] + post;
-  if (deep > 1) return null;
+  if (core && (pre || post) && (w = trWord(core)) != null) return pre + w + post;
+  if (pre && core && post && (w = trWord(core + post)) != null) return pre + w; // "(steam)" ends with a sign of its own
   if (trMemo.has(k)) return trMemo.get(k);
-  const pat = x => {
+  if (core && (w = trName(core)) != null) { trMemo.set(k, pre + w + post); return pre + w + post; }
+  if ((w = trName(k)) != null) { trMemo.set(k, w); return w; } // a name that ends with a number
+  if (deep > 2) return null;
+  const pat = (x, many, lead) => {
     for (const p of trPats()) {
-      if (!x.includes(p.anchor)) continue;
+      if (lead && p.k[0] === '{') continue;
+      if (!x.includes(p.anchor) || (many && !/[.!?] \S/.test(p.k))) continue;
       const g = x.match(p.re); if (!g) continue;
-      const parts = g.slice(1).map(y => { const z = y.trim(), r = z ? trKey(z, deep + 1) : null; return r != null ? y.replace(z, r) : y; });
+      const parts = g.slice(1).map(y => { const z = y.trim(), r = z ? trKey(z, deep + 1) : null; return r != null ? y.replace(z, () => r) : y; });
       return L[p.k].replace(/\{(\d+)\}/g, (q, n) => orElse(parts[p.order.indexOf(+n)], q));
     }
     return null;
   };
-  let out = pat(k);
+  let out = null; const many = /[.!?] \S/.test(k);
+  if (/ (→|⇄) \S/.test(k)) { const q = trPats().find(p => /[→⇄]/.test(p.k) && k.includes(p.anchor) && p.re.test(k)); out = q ? null : trList(k, /( → | ⇄ )/, deep, true); if (!q && out == null) { trMemo.set(k, null); return null; } }
+  if (out == null && many) { // several sentences: a text that is written so, or else one at a time
+    out = pat(k, true);
+    if (out == null) { const S = k.replace(/([.!?]) (?=\S)/g, '$1 \u0001').split('\u0001'), R = S.map(x => /[A-Za-z]/.test(x) ? trKey(x.trim(), deep + 1) : x); if (R.every(x => x != null)) out = R.map((x, i) => x + (i < R.length - 1 && !/。$/.test(x) ? ' ' : '')).join(''); }
+  }
+  if (out == null && / · /.test(k)) out = trList(k, /( · )/, deep);
+  if (out == null && pre && !/\d/.test(pre)) { out = pat(k, false, true); if (out == null) { const r = pat(core + post); if (r != null) out = pre + r; } } // "✈️ Flight 1": the sign is not part of the text
+  if (out == null) out = pat(k);
   if (out == null && core && core !== k) { const r = pat(core); if (r != null) out = pre + r + post; }
+  if (out == null) out = trList(k, /(, | · | and )/, deep);
+  if (out == null && !deep && / · /.test(k)) out = trList(k, /( · )/, deep, true); // a person's or a vehicle's name in the list stays
   if (trMemo.size > 3000) trMemo.clear();
   trMemo.set(k, out); return out;
 }
+// a text drawn on the map
+const trLabel = s => LANG === 'en' ? s : trText(s);
 function trText(v) {
   const k = v.trim(); if (!k || !/[A-Za-z]/.test(k)) return emoFix(v);
   const r = trKey(k, 0);
@@ -91,7 +156,7 @@ function trNode(n) {
     const en = n.nodeValue, v = trText(en);
     if (v !== en) { n._en = en; n._tr = v; n.nodeValue = v; } else { n._en = undefined; n._tr = undefined; }
   } else if (n.nodeType === 1) {
-    if (n.nodeName === 'SCRIPT' || n.nodeName === 'STYLE') return;
+    if (n.nodeName === 'SCRIPT' || n.nodeName === 'STYLE' || (n.classList && n.classList.contains('notr'))) return; // notr: stays in English
     for (const a of I18N_ATTR) if (n.hasAttribute(a)) {
       const cur = n.getAttribute(a), en = n['_en_' + a] !== undefined && cur === n['_tr_' + a] ? n['_en_' + a] : cur, v = trText(en);
       n['_en_' + a] = en; n['_tr_' + a] = v; if (v !== cur) n.setAttribute(a, v);

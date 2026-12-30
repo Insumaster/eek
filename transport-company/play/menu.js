@@ -7,6 +7,23 @@
 // "short" = the What's new box after an update, "items" = the full list.
 const UPDATES = [
   {
+    version: 'beta 0.46', date: '2026-12-28',
+    short: ['⚡ A much smoother map on older phones', '⚓ Boats load straight from industries by the harbour', '💾 Fixed: the game sometimes was not saved'],
+    items: [
+      '⚡ The map runs much smoother on older phones, most of all zoomed out',
+      '🚗 Town traffic thins out as you zoom out and is gone far out – your own vehicles always show',
+      '⚓ Freight harbours work like freight stations: boats load straight from industries within 4 tiles and deliver straight to industries and houses there. Trains and trucks are only needed for places further away',
+      '🔗 The town page has buttons to its market square, department store and the factories nearby that take goods – the map moves there too – and their pages have a button back to the town',
+      '🛍️ Tap a market square or a department store to see what it takes, how much came last month and this month, and how many of your trucks stop there',
+      '👻 The market square and the department store stay visible when houses and trees are see-through, so you can see where trucks deliver',
+      '🏘️ Towns only build next to their own houses and passenger stations – no more houses by a lonely road at a farm further off',
+      '🌐 All six other languages checked page by page: goods, factories, depots, lists, signs on the map and pop-up messages are now translated, and changing language leaves no old texts behind',
+      '🛠️ Fixed: a train could change its mind between two equally good ways for ever – it stood still at a red signal for over a year and slowed the whole game down',
+      '💾 Fixed: the game could not be saved while two buses or trucks waited for each other, so the latest time played could be lost. If a save ever fails now, the game tells you',
+      '🛠️ Fixed: the news box has proper spacing on older Android',
+    ],
+  },
+  {
     version: 'beta 0.45', date: '2026-12-23',
     short: ['🏢 Fixed: rivals that never built anything'],
     items: [
@@ -696,7 +713,8 @@ const GUIDE = [
     '⚓ Ports → Harbour: tap 2 x 2 free tiles right by the sea or a big lake. 🛩️ Small airport: 3 x 3 free tiles. ✈️ Big airport: 4 x 4 free tiles.',
     '✈️ A big airport draws people from further away and has room for 🛫 jets: 120 seats and twice as fast, but both ends must be big airports.',
     'Build one on two maps of the island. Tap it and buy a ship line or a flight to the other one, and choose what it carries.',
-    'Bring cargo to a harbour with trains or trucks: a station near the harbour delivers to it. Passengers fly from an airport – people living nearby, and more if buses or trains bring them.',
+    'A freight harbour works like a freight station: boats load from and deliver to industries and houses within 4 tiles. Bring cargo from further away with trains or trucks to a station near the harbour.',
+    'Passengers fly from an airport – people living nearby, and more if buses or trains bring them.',
     'What a ship or a plane brings waits at the harbour or airport. A station nearby with a train or truck for that cargo takes it on to the industry or town.',
     'Ships and planes keep running while you are on another map.'],
     tips: ['Ships carry 300 tons but are slow. Planes are fast but small and dear to run.'] },
@@ -752,7 +770,8 @@ const GUIDE = [
     tips: ['Trains are only sold at a depot - it has to be connected to the stations by track.', 'Trains cost more but carry far more - they shine on long routes.', 'Stations reach further than stops (4 tiles instead of 3).'] },
   { icon: '🏙️', title: 'Towns', steps: [
     'Towns grow new houses and roads every month, much faster when you serve them.',
-    'Towns with many houses also buy goods from factories.'],
+    'Towns with many houses also buy goods from factories.',
+    'Tap a town to see its market square, its department store and the factories nearby that take goods. Tap one to go there – its page has a button back to the town.'],
     tips: ['Big towns get flats and office towers in the centre - and many more passengers.'] },
   { icon: '🏭', title: 'Industries', steps: [
     '⛏️ Coal Mine → ⚡ Power Station',
@@ -942,7 +961,7 @@ function renderHelp() {
     h += `<div class="mut" style="font-size:14px">You are playing ${esc(VERSION)}</div>`;
     for (const u of UPDATES) {
       h += `<div class="box"><div class="uphead"><b>${esc(u.version)}</b><span class="mut" style="font-size:14px">${esc(u.date)}</span></div>` +
-        u.items.map(t => `<p style="margin:3px 0;font-size:14px;line-height:1.35">- ${esc(t)}</p>`).join('') + '</div>';
+        u.items.map(t => `<p class="notr" style="margin:3px 0;font-size:14px;line-height:1.35">- ${esc(t)}</p>`).join('') + '</div>';
     }
   } else if (helpTab === 3) {
     PRIVACY.forEach((p, i) => { h += panelBox(p[0], p[1], i === 0); });
@@ -992,7 +1011,7 @@ function whatsNewDue() {
 }
 function showWhatsNew(u) {
   el('wnVer').textContent = `${cap(u.version)} - ${u.date}`;
-  el('wnList').innerHTML = u.short.map(t => `<div class="wrow"><b>+</b><span>${esc(t)}</span></div>`).join('');
+  el('wnList').innerHTML = u.short.map(t => `<div class="wrow"><b>+</b><span class="notr">${esc(t)}</span></div>`).join('');
   show('whatsnew');
 }
 el('wnPlay').onclick = () => { localStorage.setItem(SEEN_KEY, VERSION); hide('whatsnew'); };

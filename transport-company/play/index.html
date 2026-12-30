@@ -122,6 +122,8 @@ input.name:focus{background:var(--hi)}
 #whatsnew .wbox{width:320px;max-width:92vw;background:var(--panel);border:3px solid var(--accent);padding:12px;display:flex;flex-direction:column;gap:8px}
 #whatsnew .wrow{display:flex;gap:6px;font-size:14px;line-height:1.3}
 #whatsnew .wrow b{color:var(--good)}
+/* older Android has no gap between flex items */
+.nogap .wbox>*+*{margin-top:8px}.nogap .wbox .wrow>*+*{margin-left:6px}.nogap .wbox .bar>*+*{margin-left:6px}
 #nameBox{position:fixed;top:0;right:0;bottom:0;left:0;z-index:37;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
 #nameBox.hide{display:none}
 #nameBox .wbox{width:330px;max-width:92vw;background:var(--panel);border:3px solid var(--accent);padding:12px;display:flex;flex-direction:column;gap:8px}
@@ -309,6 +311,7 @@ input.name:focus{background:var(--hi)}
   <button id="wnAll">All updates</button>
 </div></div>
 
+<script>(function(){var d=document.createElement('div');d.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';d.appendChild(document.createElement('div'));d.appendChild(document.createElement('div'));document.body.appendChild(d);if(d.scrollHeight!==1)document.documentElement.classList.add('nogap');document.body.removeChild(d);})();</script>
 <script src="i18n.js"></script>
 <script src="lang-sv.js"></script>
 <script src="lang-de.js"></script>
@@ -367,6 +370,9 @@ input.name:focus{background:var(--hi)}
 <script src="stationlook.js"></script>
 <script src="boatdepot.js"></script>
 <script src="civicfreight.js"></script>
+<script src="harbourfreight.js"></script>
+<script src="townlinks.js"></script>
+<script src="vehsprite.js"></script>
 <script src="store.js"></script>
 <script src="playtest.js"></script>
 <script src="web.js"></script>
