@@ -17,7 +17,12 @@ const quayNear = (h, d) => { const a = indSz(h), b = indSz(d); return d.x < h.x 
 const quayMakes = (h, c) => quayReach(h).inds.filter(d => prodsOf(IND[d.type]).includes(c));
 const quayBoats = (h, c) => lines().filter(L => L.kind === 'ship' && L.cargo === c && [L.a, L.b].some(r => r.id === h.id && r.m === hereMap()));
 // the freight harbours that take cargo c from industry d now
-const quaysFor = (d, c) => G.inds.filter(h => h.type === 'hamn' && quayNear(h, d) && quayBoats(h, c).length);
+let quayBy = null, quayG = null, quayN = 0; // the harbours beside each industry; they never move, so it is worked out once
+function quaysFor(d, c) {
+  if (quayG !== G.inds || quayN !== G.inds.length) { quayBy = new Map(); quayG = G.inds; quayN = G.inds.length; }
+  let L = quayBy.get(d); if (!L) quayBy.set(d, L = G.inds.filter(h => h.type === 'hamn' && quayNear(h, d)));
+  return L.length ? L.filter(h => quayBoats(h, c).length) : L;
+}
 // how good the service is, on the same scale as a station (only used where a rival picks up too)
 function quayRating(h, c) {
   const B = quayBoats(h, c); if (B.some(L => L.state === 'load' && hubOf(L[L.at]) === h)) h.lastVisit = G.day;
@@ -31,7 +36,7 @@ function quayAdd(h, c, a) {
 const quayDistribute = distribute;
 distribute = function (ind, c, amt) {
   const H = quaysFor(ind, c); if (!H.length) return quayDistribute(ind, c, amt);
-  const S = G.stations.filter(s => s.inds.includes(ind.id) && s.want.has(c)), rival = S.some(s => s.own);
+  const S = stsWanting(ind, c), rival = S.some(s => s.own);
   const ws = S.map(s => rival ? stRating(s) : 1), wh = H.map(h => rival ? quayRating(h, c) : 1), sum = ws.concat(wh).reduce((a, b) => a + b, 0);
   ind.mProd += amt; ind.mTrans += amt;
   S.forEach((s, k) => addCargo(s, c, amt * ws[k] / sum)); H.forEach((h, k) => quayAdd(h, c, amt * wh[k] / sum));
@@ -39,7 +44,7 @@ distribute = function (ind, c, amt) {
 
 // ---------- what the boats bring ----------
 // a train or truck takes c on from this harbour: it stops next to it and at another place that wants c
-const quayOnward = (h, c) => G.vehicles.some(v => (v.mix ? v.mix.includes(c) : v.cargo === c) && v.orders.some(id => { const s = stById(id); return s && s.inds.includes(h.id) && stationFor(s, c); })
+const quayOnward = (h, c) => G.vehicles.some(v => wcCan(v, c) && v.orders.some(id => { const s = stById(id); return s && s.inds.includes(h.id) && stationFor(s, c); })
   && v.orders.some(id => { const s = stById(id); return s && !s.inds.includes(h.id) && accepts(s, c); }));
 function quayTaker(h, c, R) { // the industry that takes c, 'houses', or null
   R = R || quayReach(h); const d = R.inds.find(o => IND[o.type].acc.includes(c));

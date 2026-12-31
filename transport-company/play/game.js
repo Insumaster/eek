@@ -1,7 +1,7 @@
 'use strict';
 // ===================== Pixel Transport Company =====================
 const N = 384, TS = 32, TW = 64, TH = 32, OX = N * TW / 2;
-const GAME_NAME = "Pixel Transport Company", VERSION = "beta 0.46", BUILD = "2026-12-28", STUDIO = "PIXEL GAMES by EEK";
+const GAME_NAME = "Pixel Transport Company", VERSION = "beta 0.47", BUILD = "2026-12-31", STUDIO = "PIXEL GAMES by EEK";
 const TOWNS_PER_MAP = 10; // a 128 x 128 map
 const bigList = l => l.concat(typeof regionExtra === 'function' ? regionExtra() : []); // 20 industries per map: the 15 of the region and 5 more
 const BLOCKER = new WeakMap(); // road vehicle -> the one it waits behind; kept out of G, because two that wait for each other cannot be saved as JSON
@@ -81,7 +81,19 @@ const runOf = v => (v.type === 'tag' ? trainRun(v) : roadRun(v)) * (isWorn(v) ? 
 function spend(a) { G.money -= a; G.costYear += a; }
 // This year's details for 💰 Finances → History (your company only, not the rival)
 const yrData = () => G.yr || (G.yr = { run: 0, rep: 0, int: 0, maps: 0, del: {} });
-function toast(msg, ms = 2600) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); }
+// A message in a box. One that stays a while has a ✕. go: places it is about, each a ➜ button that takes you there ({ n: name, f: what to do }).
+let toastH = 0;
+function toastHide() { clearTimeout(toastH); $('#toast').classList.remove('show'); }
+function toast(msg, ms = 2600, go = null) {
+  const b = $('#toast'), x = ms >= 3500 || !!go; b.innerHTML = '<div class="tmsg">' + msg + '</div>'; b.classList.toggle('hasx', x);
+  if (go) { const r = document.createElement('div'); r.className = 'tgo'; for (const g of go) { const q = document.createElement('button'); q.className = 'chip on'; q.textContent = '➜ ' + g.n; q.onclick = () => { toastHide(); g.f(); }; r.appendChild(q); } b.appendChild(r); }
+  if (x) { const c = document.createElement('button'); c.className = 'tx'; c.textContent = '✕'; c.onclick = toastHide; b.appendChild(c); }
+  b.classList.add('show'); clearTimeout(toastH); toastH = setTimeout(toastHide, go ? Math.max(ms, 10000) : ms);
+}
+// the map goes to a vehicle and its page opens
+const vehGo = v => ({ n: v.name, f: () => { const w = vById(v.id); if (!w) return; openVehicle(w); glideAbovePanel(w.px, w.py); } });
+const stGo = s => ({ n: s.name, f: () => { const w = stById(s.id); if (w) openStation(w); } });
+const lineGo = L => ({ n: L.name, f: () => openLine(L) });
 function fx(tx, ty, text, col = '#9fe07a') { fxs.push({ x: tx + 0.5, y: ty + 0.5, text: t(text), col, t: 0 }); }
 
 // ===================== map generation =====================
@@ -363,8 +375,37 @@ const roadHoriz = (x, y) => !!((inb(x - 1, y) && G.road[idx(x - 1, y)]) || (inb(
 const spriteCache = new Map();
 function sprite(key, w, h, ay, fn) {
   let s = spriteCache.get(key);
-  if (!s) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.translate(w / 2, ay); fn(g); s = { c, ax: w / 2, ay }; spriteCache.set(key, s); }
+  if (!s) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.translate(w / 2, ay); fn(g); s = { c, ax: w / 2, ay, at: 0 }; spriteCache.set(key, s); }
   return s;
+}
+// The sheet: every sprite drawn on the map is copied, without its empty edges, to one big picture. Old phones draw
+// hundreds of pieces of one picture much faster than hundreds of pictures. New ones wait in a queue and are copied together after a frame is drawn:
+// changing a sheet in the middle of a frame is very slow.
+const SHEET = 1024, sheets = [], sheetQueue = []; let sheetGen = 1, sheetAt = 0, SHEETS_ON = true;
+function sheetFill() {
+  if (!sheetQueue.length) return; const t = performance.now(); if (t - sheetAt < (sheetQueue.length > 15 ? 120 : 1500)) return;
+  while (sheetQueue.length && performance.now() - t < 14) sheetPut(sheetQueue.shift());
+  sheetAt = performance.now();
+}
+function sheetPage() { if (sheets.length >= 8) { sheets.length = 0; sheetGen++; } const c = document.createElement('canvas'); c.width = c.height = SHEET; const p = { c, g: c.getContext('2d'), x: 0, y: 0, h: 0 }; sheets.push(p); return p; }
+function sheetPut(s) {
+  const w = s.c.width, h = s.c.height; s.at = { gen: 0 }; if (!w || !h || w > 420 || h > 420) return; // big ones stay as they are
+  const d = new Uint32Array(s.c.getContext('2d').getImageData(0, 0, w, h).data.buffer); let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return;
+  const W = x1 - x0 + 3, H = y1 - y0 + 3; let p = sheets[sheets.length - 1] || sheetPage(); // one clear pixel all round, as in the sprite
+  if (p.x + W > SHEET) { p.x = 0; p.y += p.h; p.h = 0; }
+  if (p.y + H > SHEET) p = sheetPage();
+  p.g.drawImage(s.c, x0, y0, W - 2, H - 2, p.x + 1, p.y + 1, W - 2, H - 2);
+  s.at = { gen: sheetGen, c: p.c, x: p.x, y: p.y, w: W, h: H, ax: s.ax - x0 + 1, ay: s.ay - y0 + 1 }; p.x += W; p.h = Math.max(p.h, H);
+}
+function drawSprite(s, p) {
+  const X0 = cam.x, Y0 = cam.y, X1 = X0 + vw / cam.z, Y1 = Y0 + vh / cam.z; let a = s.at, x = p.x - s.ax, y = p.y - s.ay;
+  if (x > X1 || y > Y1 || x + s.c.width < X0 || y + s.c.height < Y0) return; // not on the screen
+  if (SHEETS_ON && (a === 0 || (a && a.gen && a.gen !== sheetGen))) { s.at = a = { gen: 0 }; sheetQueue.push(s); }
+  if (!SHEETS_ON || !a || a.gen !== sheetGen) return ctx.drawImage(s.c, x, y);
+  x = p.x - a.ax; y = p.y - a.ay; if (x > X1 || y > Y1 || x + a.w < X0 || y + a.h < Y0) return;
+  ctx.drawImage(a.c, a.x, a.y, a.w, a.h, x, y, a.w, a.h);
 }
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z];
 function poly(g, pts, fill) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]); g.closePath(); g.fillStyle = fill; g.fill(); }
@@ -994,7 +1035,7 @@ function buyTrainAt(p, stops) {
   const wireNote = me && needsWire(me) ? ' with ⚡ overhead wires' : '';
   if (!reach(idx(dep.x, dep.y), type === 'tag' ? v.hd : 0, a)) toast('⚠️ The depot is not connected by ' + way + wireNote + ' to ' + a.name + ' yet – build ' + way + (wireNote ? ' and wires' : '') + '!', 4500);
   else if (!(net === 'rail' ? [0, 1, 2, 3].some(h => railRoute(aEnd, h, b, false, me)) : bfs(idx(a.x, a.y), idx(b.x, b.y), net))) toast('⚠️ There is no ' + way + ' between ' + a.name + ' and ' + b.name + ' yet – build one!', 4500);
-  else if (!accepts(b, v.cargo) && !accepts(a, v.cargo)) toast('⚠️ Neither station accepts ' + CARGO[v.cargo].n.toLowerCase(), 4500);
+  else if (!wcOfVeh(v).some(c => stops.some(s => accepts(s, c)))) toast('⚠️ Neither station accepts ' + wcOfVeh(v).map(c => CARGO[c].n.toLowerCase()).join(', '), 4500);
   else toast(v.name + ' leaves ' + dep.name + '!');
   openVehicle(v);
 }
@@ -1162,7 +1203,7 @@ function updateVehicle(v, dt) {
         const alt = G.depots.filter(d => d.net === 'rail' && d.id !== v.goDepot).sort((a, b) => Math.hypot(a.x - v.px, a.y - v.py) - Math.hypot(b.x - v.px, b.y - v.py)).find(d => trainPath(v, d));
         if (alt) { v.goDepot = alt.id; v.status = 'Going to ' + alt.name + ' for a repair'; return; }
         v.goDepot = null; v.newWagons = null; v.holdDepot = false; v.status = ''; v.path = null; v.pts = null;
-        toast(`🔧 ${esc(v.name)} cannot reach a train depot – the repair is cancelled and it goes back to its route. Join a depot to its track.`, 6000); return;
+        toast(`🔧 ${esc(v.name)} cannot reach a train depot – the repair is cancelled and it goes back to its route. Join a depot to its track.`, 6000, [vehGo(v)]); return;
       }
       if (!p) { v.status = 'No route found!'; v.wait = 4; return; }
       if (!p.length && v.goDepot) { enterRepair(v); return; }
@@ -1176,7 +1217,7 @@ function updateVehicle(v, dt) {
       const alt = G.depots.filter(d => d.net === T.net && d.id !== v.goDepot && (v.type === 'sparv' || isTruck(v) === (d.kind === 'truck'))).sort((a, b) => Math.hypot(a.x - v.px, a.y - v.py) - Math.hypot(b.x - v.px, b.y - v.py)).find(d => bfs(s, idx(d.x, d.y), T.net));
       if (alt) { v.goDepot = alt.id; v.status = 'Going to ' + alt.name + ' for a repair'; return; }
       v.goDepot = null; v.holdDepot = false; v.status = ''; v.path = null; v.pts = null;
-      toast(`🔧 ${esc(v.name)} cannot reach a depot – the repair is cancelled and it goes back to its route`, 5000); return;
+      toast(`🔧 ${esc(v.name)} cannot reach a depot – the repair is cancelled and it goes back to its route`, 5000, [vehGo(v)]); return;
     }
     if (!p) { v.status = 'No route found!'; v.wait = 4; return; }
     v.pts = null;
@@ -1261,15 +1302,18 @@ function cargoCap(st) { return st.kind === 'goods' || st.kind === 'freight' ? 60
 function addCargo(st, c, a) { st.cargo[c] = Math.min(cargoCap(st), (st.cargo[c] || 0) + a); }
 function distribute(ind, c, amt) {
   ind.mProd += amt;
-  const sts = G.stations.filter(s => s.inds.includes(ind.id) && s.want.has(c));
+  const sts = stsWanting(ind, c);
   if (!sts.length) return;
   ind.mTrans += amt;
   for (const s of sts) addCargo(s, c, amt / sts.length);
 }
+const stsWanting = (ind, c) => (tickSts ? tickSts.get(ind.id) || [] : G.stations.filter(s => s.inds.includes(ind.id))).filter(s => s.want.has(c));
+let tickSts = null; // during the industries' turn: the stations of each industry
 function tick(dt) {
   const prevDay = Math.floor(G.day), prevMonth = Math.floor(G.day / 30), prevYear = Math.floor(G.day / 360);
   G.day += dt;
   for (const st of G.stations) if (st.want.has('pass') && st.houses > 0) addCargo(st, 'pass', (st.pop || 0) / 24 * 0.22 * dt);
+  tickSts = new Map(); for (const s of G.stations) for (const i of new Set(s.inds)) { const l = tickSts.get(i); if (l) l.push(s); else tickSts.set(i, [s]); }
   for (const d of G.inds) {
     const D = IND[d.type]; if (!D.prod) continue;
     let amt;
@@ -1277,6 +1321,7 @@ function tick(dt) {
     else { const conv = Math.min(d.stock, Math.max(0.5, d.stock * 0.1) * dt); d.stock -= conv; amt = conv * 0.8; }
     if (amt > 0) { distribute(d, D.prod, amt); if (D.prod2) distribute(d, D.prod2, amt * 0.6); } // a sawmill also makes wood chips
   }
+  tickSts = null;
   G._closed = closedCrossings();
   for (const v of G.vehicles) { try { updateVehicle(v, dt); } catch (e) { v.path = null; v.pts = null; v.resSec = null; v.wait = 2; gameError(e, v.name); } } // one vehicle in trouble must not stop the game
   if (Math.floor(G.day) !== prevDay && G.sites.length) finishSites();
@@ -1571,6 +1616,9 @@ function pushVehicle(v, D) {
   } });
 }
 let gesture = null, lastT = performance.now();
+const textWs = new Map(); // widths of the names on the map, measured once for each size
+function textW(s) { const k = ctx.font + s; let w = textWs.get(k); if (w == null) { if (textWs.size > 3000) textWs.clear(); textWs.set(k, w = ctx.measureText(s).width); } return w; }
+const onScreen = (x, y, w, h) => x < cam.x + vw / cam.z && x + w > cam.x && y < cam.y + vh / cam.z && y + h > cam.y;
 function render(dtReal) {
   if (follow) { const v = vById(follow); if (v) { const p = iso(v.px, v.py); cam.x = p.x - vw / cam.z / 2; cam.y = p.y - vh / cam.z / 2; clampCam(); } else follow = null; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#10180f'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -1638,7 +1686,8 @@ function render(dtReal) {
   if (typeof pushLines === 'function') pushLines(D, vis); // ships and planes at harbours and airports
   pushSignals(D, vis); pushCrossings(D, vis, dtReal);
   D.sort((a, b) => a.d - b.d);
-  for (const e of D) { try { if (e.s && e.t && seeThrough) { ctx.globalAlpha = 0.16; ctx.drawImage(e.s.c, e.p.x - e.s.ax, e.p.y - e.s.ay); ctx.globalAlpha = 1; } else if (e.s) ctx.drawImage(e.s.c, e.p.x - e.s.ax, e.p.y - e.s.ay); else e.fn(); } catch (err) { gameError(err, 'drawing'); } }
+  for (const e of D) { try { if (e.s && e.t && seeThrough) { ctx.globalAlpha = 0.16; drawSprite(e.s, e.p); ctx.globalAlpha = 1; } else if (e.s) drawSprite(e.s, e.p); else e.fn(); } catch (err) { gameError(err, 'drawing'); } }
+  sheetFill();
   // smoke
   const now = performance.now() / 1000;
   for (const d of visInds) {
@@ -1655,7 +1704,7 @@ function render(dtReal) {
     for (const s of G.stations) {
       const B = stBadge(s), n = B ? B.n : 0; // connected stations show one number
       if (!n || (typeof metroUnder === 'function' && metroUnder() && B.metro)) continue; // the underground view shows the number by the metro station
-      const t = String(n), w = ctx.measureText(t).width + 8, p = iso(B.x + 0.5, B.y + 0.5, 30), hgt = 14 / Math.min(1, cam.z);
+      const t = String(n), p = iso(B.x + 0.5, B.y + 0.5, 30), hgt = 14 / Math.min(1, cam.z); if (!onScreen(p.x - 60, p.y - 90, 120, 180)) continue; const w = textW(t) + 8;
       p.y = overSigns(p.x, p.y, w, hgt); // not behind a name
       ctx.fillStyle = s.own && G.rival ? rivalOf(s).col : 'rgba(20,20,20,.82)'; rrect(p.x - w / 2, p.y - hgt / 2, w, hgt, 4); ctx.fill(); // the rival's stops in its colour
       ctx.fillStyle = s.own ? '#fff' : '#ffe680'; ctx.fillText(t, p.x, p.y + 0.5);
@@ -1665,8 +1714,8 @@ function render(dtReal) {
   const signs = [];
   ctx.font = `bold ${Math.round(12 / Math.min(1, cam.z))}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const t of G.towns) {
-    const p = iso(t.x + 0.5, t.y + 0.5, 70), w = ctx.measureText(t.name).width + 14, h = 18 / Math.min(1, cam.z);
-    t._lb = { x: p.x - w / 2, y: p.y - h / 2, w, h }; signs.push(t._lb);
+    const p = iso(t.x + 0.5, t.y + 0.5, 70), w = textW(t.name) + 14, h = 18 / Math.min(1, cam.z);
+    t._lb = { x: p.x - w / 2, y: p.y - h / 2, w, h }; signs.push(t._lb); if (!onScreen(t._lb.x - 4, t._lb.y - 4, w + 8, h + 8)) continue;
     ctx.fillStyle = 'rgba(20,24,40,.85)'; rrect(t._lb.x, t._lb.y, w, h, 5); ctx.fill();
     ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 1.5 / Math.min(1, cam.z); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillText(t.name, p.x, p.y + 0.5);
@@ -1675,7 +1724,7 @@ function render(dtReal) {
   if (cam.z > 0.45) {
     ctx.font = `bold ${Math.round(10 / Math.min(1, cam.z))}px system-ui,sans-serif`;
     for (const d of visInds) {
-      const h0 = indSz(d) / 2, p = iso(d.x + h0, d.y + h0, 58), txt = IND[d.type].i + ' ' + trLabel(d.name), w = ctx.measureText(txt).width + 12, hh = 16 / Math.min(1, cam.z); signs.push({ x: p.x - w / 2, y: p.y - hh / 2, w, h: hh });
+      const h0 = indSz(d) / 2, p = iso(d.x + h0, d.y + h0, 58), txt = IND[d.type].i + ' ' + trLabel(d.name), w = textW(txt) + 12, hh = 16 / Math.min(1, cam.z); signs.push({ x: p.x - w / 2, y: p.y - hh / 2, w, h: hh });
       ctx.fillStyle = 'rgba(40,28,12,.85)'; rrect(p.x - w / 2, p.y - hh / 2, w, hh, 4); ctx.fill();
       ctx.strokeStyle = '#e0a020'; ctx.lineWidth = 1.2 / Math.min(1, cam.z); ctx.stroke();
       ctx.fillStyle = '#ffe6b0'; ctx.fillText(txt, p.x, p.y + 0.5);

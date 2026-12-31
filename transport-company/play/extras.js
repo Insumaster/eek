@@ -59,7 +59,7 @@ monthly = function () {
     v._lastKey = key; v._still = still ? (v._still || 0) + 1 : 0;
     if (v._still === 1) stuck.push(v);
   }
-  if (stuck.length) toast(`⚠️ ${stuck.slice(0, 3).map(v => esc(v.name) + (v.status ? ' (' + esc(v.status) + ')' : '')).join(', ')}${stuck.length > 3 ? ' and ' + (stuck.length - 3) + ' more' : ''} ${stuck.length === 1 ? 'has' : 'have'} not moved for a month – tap ${stuck.length === 1 ? 'it' : 'them'} in 🏢 → Vehicles`, 6000);
+  if (stuck.length) toast(`⚠️ <span>Not moved for a month:</span>${stuck.slice(0, 3).map(v => `<br><b>${esc(v.name)}</b>${v.status ? ` <span>${esc(v.status)}</span>` : ''}`).join('')}${stuck.length > 3 ? '<br>+' + (stuck.length - 3) : ''}`, 10000, stuck.slice(0, 3).map(vehGo));
   return r;
 };
 

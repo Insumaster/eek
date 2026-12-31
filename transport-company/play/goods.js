@@ -116,7 +116,7 @@ monthly = function () {
       const v = G.vehicles.find(q => !q.own && q.orders.includes(s.id) && (q.cargo === c || (q.mix && q.mix.includes(c)) || (typeof wcSame === 'function' && c !== 'pass' && q.cargo !== 'pass' && wcSame(q.cargo, c))));
       if (!v) continue;
       told[key] = G.day;
-      toast(`${CARGO[c].i} ${c === 'pass' ? 'Passengers crowd' : esc(CARGO[c].n) + ' piles up'} at ${esc(s.name)} (${Math.round(stWaiting(s, c))}) – more vehicles would carry it <button class="chip on" style="pointer-events:auto" onclick="pileBuy(${v.id})">➕ Buy another</button>`, 7000);
+      toast(`${CARGO[c].i} ${c === 'pass' ? 'Passengers crowd' : esc(CARGO[c].n) + ' piles up'} at ${esc(s.name)} (${Math.round(stWaiting(s, c))}) – more vehicles would carry it <button class="chip on" style="pointer-events:auto" onclick="pileBuy(${v.id})">➕ Buy another</button>`, 7000, [stGo(s)]);
       return r; // one at a time
     }
   }

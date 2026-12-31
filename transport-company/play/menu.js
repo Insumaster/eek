@@ -7,6 +7,28 @@
 // "short" = the What's new box after an update, "items" = the full list.
 const UPDATES = [
   {
+    version: 'beta 0.47', date: '2026-12-31',
+    short: ['🏘️ New houses, trees and offices in every landscape', '📋 Tax and upkeep: the first four years are free', '🚂 Fixed: trains that locked each other at stations'],
+    items: [
+      '🏘️ 17 new kinds of houses in the towns, from bungalows and shop houses to glass towers',
+      '🏡 Houses of their own in every landscape: thatched cottages, snowy log cabins, boathouses, straw huts, clay houses with domes and five new towers',
+      '🌳 Trees along many town streets, of kinds that grow in the landscape: limes, birches, firs, palms, olives and more',
+      '🏢 New looks for the head office (all 11 steps) and the offices (all 5), with cars parked in their bays',
+      '🚕 15 kinds of car that change with the years. They drive a little slower, turn softly at crossings and queue behind buses, trams, trucks and each other',
+      '📋 Tax and upkeep: the first four years are free, then you pay a little every month – 25% tax on last year’s profit, upkeep for track and train stations, and harbour and airport fees. Buses, trams and trucks pay no upkeep. See the new box in 💰 Finances',
+      '🚢 Tap a boat or a plane on the map to see where it is going and how much it carries',
+      '🎯 Tap a station or stop and the map moves so it stands in the middle above its page – never hidden behind it',
+      '💬 Messages that stay a while have a ✕ to close them, and messages about a vehicle, a boat or a station have a ➜ that takes you there',
+      '🚂 Trains turn round at the platform and no longer inside an X-over: two trains at a station do not lock each other any more. Trains that still wait for each other are let through after a few days',
+      '🚧 Fixed: a train standing still near a level crossing could keep the barriers down for months',
+      '🍎 Fixed: trucks with a fridge body can deliver apples and food to a market square, and food to a department store. If a truck has the wrong body, the game says which one to choose',
+      '🔷 Fixed: the blue fence along the railway goes on past X-overs and switches',
+      '🛠️ Fixed: a warning that no station takes the goods came up for no reason',
+      '🏢 Fixed: the cars at the head office showed through the building when the map was turned',
+      '⚡ The map is drawn in a faster way, so all the new things do not slow older phones down',
+    ],
+  },
+  {
     version: 'beta 0.46', date: '2026-12-28',
     short: ['⚡ A much smoother map on older phones', '⚓ Boats load straight from industries by the harbour', '💾 Fixed: the game sometimes was not saved'],
     items: [
@@ -716,7 +738,8 @@ const GUIDE = [
     'A freight harbour works like a freight station: boats load from and deliver to industries and houses within 4 tiles. Bring cargo from further away with trains or trucks to a station near the harbour.',
     'Passengers fly from an airport – people living nearby, and more if buses or trains bring them.',
     'What a ship or a plane brings waits at the harbour or airport. A station nearby with a train or truck for that cargo takes it on to the industry or town.',
-    'Ships and planes keep running while you are on another map.'],
+    'Ships and planes keep running while you are on another map.',
+    'Tap a boat or a plane on the map to see where it is going, how much it carries and what it earns.'],
     tips: ['Ships carry 300 tons but are slow. Planes are fast but small and dear to run.'] },
   { icon: '🛠️', title: 'Boat depots and boats', steps: [
     '⚓ Ports → 🛠️ Boat Depot: tap 2 x 2 free tiles right by the sea, a big lake or a canal. Boats are bought here, almost like trains at a train depot.',
@@ -743,7 +766,8 @@ const GUIDE = [
     'Prices and running costs rise a little every year (inflation), and fares rise a bit slower – newer, better vehicles keep you ahead.',
     'Vehicles get old: after 12 years (20 for trains, ships and planes) they cost more to run every year and break down more often. 🔄 Replace them, or turn on Auto-renew in 💰 Finances.',
     '💰 Finances shows the vehicles that lost money last year – change their route or sell them.',
-    'If your cash goes below zero you get a warning every month. After 3 months the bank lends you what you need. When it will lend no more, you have 12 months to get above zero – or the bank takes over and the game is over.'],
+    'If your cash goes below zero you get a warning every month. After 3 months the bank lends you what you need. When it will lend no more, you have 12 months to get above zero – or the bank takes over and the game is over.',
+    "From the fifth year on you pay tax (25% of last year's profit) and upkeep: for your track and train stations, and harbour and airport fees. The more you run, the more you pay. One twelfth is paid at the end of every month – see 📋 in 💰 Finances."],
     tips: ['Keep some money aside: a few bad months are fine, a year below zero is not.'] },
   { icon: '🗺️', title: 'The island – 9 maps', steps: [
     'Your company starts on the Heartland, the map in the middle of an island of 9 maps. The Heartland is free to play; the other 8 maps come with 🏝️ the full island, one purchase in the app.',

@@ -209,7 +209,7 @@ function magTick(dt) {
         const from = magStById(tr.loadFrom), dist = from ? Math.abs(from.x - st.x) + Math.abs(from.y - st.y) : 5;
         const days = G.day - tr.loadDay, exp = dist / 4 + 4, tf = Math.max(0.25, Math.min(1, 1 - (days - exp) / 120));
         const pay = tr.load * dist * CARGO.pass.rate * tf;
-        G.money += pay; G.incomeYear += pay; tr.profitThis += pay; const Y = yrData(); Y.del.pass = (Y.del.pass || 0) + tr.load;
+        G.money += pay; G.incomeYear += pay; tr.profitThis += pay; levyFare('metro', pay); const Y = yrData(); Y.del.pass = (Y.del.pass || 0) + tr.load;
         fx(st.x, st.y, '+' + fmt(pay)); tr.load = 0; tr.loadFrom = null;
       }
       tr.at = st ? st.id : tr.at; tr.ord = (tr.ord + 1) % tr.orders.length; tr.state = 'load'; tr.timer = MAG_TRAIN.wait;

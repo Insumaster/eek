@@ -46,3 +46,27 @@ function civicSelDraw() {
   ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffdc50'; quadPath(x, y, x + 1, y + 1); ctx.stroke();
   ctx.fillStyle = '#ffdc50'; ctx.strokeStyle = '#1a2a22'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.x, b + 12); ctx.lineTo(p.x - 8, b); ctx.lineTo(p.x + 8, b); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
 }
+
+// ---------- tap a station or stop: the map glides so it stands in the middle of what is still seen above the page ----------
+let glideId = 0;
+function glideStop() { if (glideId) cancelAnimationFrame(glideId); glideId = 0; }
+function glideAbovePanel(tx, ty) { // tile space, the middle of the thing
+  glideStop(); follow = null;
+  const bar = document.getElementById('top'), top = bar ? bar.getBoundingClientRect().bottom : 0;
+  const low = vh - (parseFloat(getComputedStyle(panelEl).bottom) || 0) - panelEl.offsetHeight; // where the page's upper edge comes to rest
+  const p = iso(tx, ty), sy = low - top > 60 ? (top + low) / 2 : vh / 4, x0 = cam.x, y0 = cam.y;
+  cam.x = p.x - vw / 2 / cam.z; cam.y = p.y - sy / cam.z; clampCam();
+  const x1 = cam.x, y1 = cam.y, z = cam.z, t0 = performance.now(); cam.x = x0; cam.y = y0;
+  const step = () => {
+    const f = Math.min(1, (performance.now() - t0) / 260), e = 1 - (1 - f) * (1 - f); if (cam.z !== z) { glideId = 0; return; } // the player zooms
+    cam.x = x0 + (x1 - x0) * e; cam.y = y0 + (y1 - y0) * e; glideId = f < 1 ? requestAnimationFrame(step) : 0;
+  };
+  step();
+}
+cv.addEventListener('pointerdown', glideStop); cv.addEventListener('touchstart', glideStop, { passive: true }); // a finger on the map takes over
+const glideOpenStation = openStation;
+openStation = function (st) {
+  glideOpenStation(st); if (!st || !panelEl.classList.contains('open')) return;
+  const L = st.tiles && st.tiles.length ? st.tiles : [idx(st.x, st.y)]; let x = 0, y = 0; for (const i of L) { x += i % N + 0.5; y += ((i / N) | 0) + 0.5; }
+  glideAbovePanel(x / L.length, y / L.length);
+};

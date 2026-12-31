@@ -47,7 +47,7 @@ function industryStats(m) {
   for (const d of m.inds) {
     const D = IND[d.type]; if (D.hub) continue; // harbours and airports are yours, not industries to connect
     all++;
-    const served = m.stations.some(st => (st.inds || []).includes(d.id) && m.vehicles.some(v => v.orders.includes(st.id) && (prodsOf(D).includes(v.cargo) || D.acc.includes(v.cargo))));
+    const served = m.stations.some(st => (st.inds || []).includes(d.id) && m.vehicles.some(v => v.orders.includes(st.id) && prodsOf(D).concat(D.acc).some(c => wcCan(v, c))));
     if (served) ok++;
   }
   return { ok, all };

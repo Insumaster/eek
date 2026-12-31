@@ -27,7 +27,7 @@ dailyWear = function () {
     const over = vAge(v) - AGE_FROM(v) - 3; if (over <= 0 || v.state === 'depot' || v.goDepot || v.fixUntil || v.broken > G.day) continue;
     if (Math.random() < Math.min(0.03, over / 2500)) {
       v.broken = G.day + 3; v.oldBreak = true; if (!v.own) fx(v.px - 0.5, v.py - 0.5, '💨', '#c8c8c8');
-      if (!v.own && !v.ageNote) { v.ageNote = true; toast(`👴 ${esc(v.name)} is ${Math.floor(vAge(v))} years old – it breaks down more and costs more to run. Tap it and 🔄 Replace it`, 4500); }
+      if (!v.own && !v.ageNote) { v.ageNote = true; toast(`👴 ${esc(v.name)} is ${Math.floor(vAge(v))} years old – it breaks down more and costs more to run. Tap it and 🔄 Replace it`, 4500, [vehGo(v)]); }
     }
   }
 };

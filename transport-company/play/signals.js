@@ -60,7 +60,7 @@ monthly = function () {
   const long = G.vehicles.filter(v => v.type === 'tag' && !v.own && v.redSince != null && G.day - v.redSince > 25 && !v.stuckNote);
   if (long.length) {
     for (const v of long) v.stuckNote = true;
-    toast(`🚦 ${long.map(v => esc(v.name)).join(', ')} ${long.length === 1 ? 'has' : 'have'} waited at a red signal for a long time – trains may be waiting for each other. Tip: on double track put an ❌ X-over in front of each station, and on single track a passing loop with room for a whole train.`, 7000);
+    toast(`🚦 ${long.map(v => esc(v.name)).join(', ')} ${long.length === 1 ? 'has' : 'have'} waited at a red signal for a long time – trains may be waiting for each other. Tip: on double track put an ❌ X-over in front of each station, and on single track a passing loop with room for a whole train.`, 12000, long.slice(0, 3).map(vehGo));
   }
   return r;
 };

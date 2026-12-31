@@ -119,10 +119,10 @@ dailyWear = function () {
     if (v.state === 'depot' || v.goDepot || v.fixUntil || v.broken > G.day || !isOldV(v)) continue;
     if (Math.random() < (typeof staffLv === 'function' ? staffWearF() : 1) / 70) {
       v.broken = G.day + 3; v.oldBreak = true; fx(v.px - 0.5, v.py - 0.5, '💨', '#c8c8c8');
-      if (!v.oldNote) { v.oldNote = true; toast(`💨 ${esc(v.name)} is old and has broken down – tap it and 🔄 Replace it`, 4500); }
+      if (!v.oldNote) { v.oldNote = true; toast(`💨 ${esc(v.name)} is old and has broken down – tap it and 🔄 Replace it`, 4500, [vehGo(v)]); }
     }
   }
-  if (typeof lines === 'function') for (const L of lines()) if (!(L.broken > G.day) && isOldLine(L) && Math.random() < 1 / 70) { L.broken = G.day + 4; if (!L.oldNote) { L.oldNote = true; toast(`💨 ${esc(L.name)} is old and has broken down – tap it and 🔄 Replace it`, 4500); } }
+  if (typeof lines === 'function') for (const L of lines()) if (!(L.broken > G.day) && isOldLine(L) && Math.random() < 1 / 70) { L.broken = G.day + 4; if (!L.oldNote) { L.oldNote = true; toast(`💨 ${esc(L.name)} is old and has broken down – tap it and 🔄 Replace it`, 4500, [lineGo(L)]); } }
 };
 const pushVehicleCompany = pushVehicle;
 pushVehicle = function (v, D) {
@@ -207,12 +207,31 @@ const propTiles = p => p.kind === 'hq' ? [idx(p.x, p.y), p.horiz ? idx(p.x + 1, 
 const propStep = p => p.kind === 'hq' ? hqStep() : p.step || 1;
 // A painter for buildings: (x, y) along and across the building, z up. The same steps draw the building on the map
 // (turned to the view) and in the little pictures on the properties page.
+// Every solid part is kept as an item and drawn at done(), the ones at the back first as seen from the way the map
+// is turned: a car behind the house is hidden by it from every side.
 function painter(proj, vis, toW, g) {
   const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); };
   const P = (x, y, z) => { const [a, b] = toW(x, y); return proj(a, b, z); };
   const light = n => { const r = vis(n); return 0.6 + 0.3 * (r[1] - r[0] + 1.4) / 2.8; };
   const rect = (x, y, w, d) => { const c = [toW(x, y), toW(x + w, y), toW(x + w, y + d), toW(x, y + d)]; const xs = c.map(q => q[0]), ys = c.map(q => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
-  const box = (x, y, w, d, z, h, col, top) => {
+  const items = [], floor = [], ex = vis([1, 0]), ey = vis([0, 1]);
+  const item = (x, y, w, d, z0, z1, fn) => {
+    const [x0, y0, x1, y1] = rect(x, y, w, d), us = [x0 * ex[0] + y0 * ey[0], x1 * ex[0] + y1 * ey[0]], vs = [x0 * ex[1] + y0 * ey[1], x1 * ex[1] + y1 * ey[1]];
+    const it = { k: [x, y, w, d].join(), u0: Math.min(...us), u1: Math.max(...us), v0: Math.min(...vs), v1: Math.max(...vs), z0, z1, fns: [fn] }; items.push(it); return it;
+  };
+  const onto = (k, fn) => { if (!items.length) return floor.push(fn); (items.slice().reverse().find(i => i.k === k) || items[items.length - 1]).fns.push(fn); }; // windows belong to their wall
+  const behind = (a, b) => a.u1 <= b.u0 + 0.004 || a.v1 <= b.v0 + 0.004 || a.z1 <= b.z0 + 0.1;
+  const done = () => {
+    for (const f of floor) f();
+    const left = items.slice();
+    while (left.length) {
+      let k = left.findIndex(b => !left.some(a => a !== b && behind(a, b) && !behind(b, a))); if (k < 0) k = 0;
+      for (const f of left.splice(k, 1)[0].fns) f();
+    }
+    items.length = floor.length = 0;
+  };
+  const box = (x, y, w, d, z, h, col, top) => { item(x, y, w, d, z, z + h, () => rawBox(x, y, w, d, z, h, col, top)); };
+  const rawBox = (x, y, w, d, z, h, col, top) => {
     const [x0, y0, x1, y1] = rect(x, y, w, d);
     for (const [n, a, b] of [[[1, 0], [x1, y0], [x1, y1]], [[0, 1], [x1, y1], [x0, y1]], [[-1, 0], [x0, y1], [x0, y0]], [[0, -1], [x0, y0], [x1, y0]]]) {
       const r = vis(n); if (r[0] + r[1] <= 0) continue;
@@ -221,7 +240,8 @@ function painter(proj, vis, toW, g) {
     poly([proj(x0, y0, z + h), proj(x1, y0, z + h), proj(x1, y1, z + h), proj(x0, y1, z + h)], top || shade(col, 1.12));
   };
   // windows on a long side (side 'l': across the building, 'r': along it) – on whichever of the two faces shows
-  const win = (side, x, y, w, d, z0, z1, rows, per, c) => {
+  const win = (side, x, y, w, d, z0, z1, rows, per, c) => onto([x, y, w, d].join(), () => rawWin(side, x, y, w, d, z0, z1, rows, per, c));
+  const rawWin = (side, x, y, w, d, z0, z1, rows, per, c) => {
     const [x0, y0, x1, y1] = rect(x, y, w, d), alongX = (side === 'l') === (toW(1, 0)[0] !== toW(0, 0)[0]);
     let n = alongX ? [0, 1] : [1, 0]; { const r = vis(n); if (r[0] + r[1] <= 0) n = [-n[0], -n[1]]; }
     for (let r = 0; r < rows; r++) for (let k = 0; k < per; k++) {
@@ -230,16 +250,18 @@ function painter(proj, vis, toW, g) {
       else { const a = y0 + (k + 0.25) * (y1 - y0) / per, b = y0 + (k + 0.75) * (y1 - y0) / per, xx = n[0] > 0 ? x1 : x0; poly([proj(xx, a, za), proj(xx, b, za), proj(xx, b, zb), proj(xx, a, zb)], c); }
     }
   };
-  const ground = (x, y, w, d, c) => { const [x0, y0, x1, y1] = rect(x, y, w, d); poly([proj(x0, y0, 0.2), proj(x1, y0, 0.2), proj(x1, y1, 0.2), proj(x0, y1, 0.2)], c); };
+  const ground = (x, y, w, d, c) => { floor.push(() => rawGround(x, y, w, d, c)); };
+  const rawGround = (x, y, w, d, c) => { const [x0, y0, x1, y1] = rect(x, y, w, d); poly([proj(x0, y0, 0.2), proj(x1, y0, 0.2), proj(x1, y1, 0.2), proj(x0, y1, 0.2)], c); };
+  const S = proj(0, 0, 0).y - proj(0, 0, 1).y; // how big one step of height is
   return {
-    box, ground,
+    box, ground, item, floor, done, kit: { poly, proj, P, toW, vis, light, rawBox, S, g },
     winL: (x, y, w, d, z0, z1, rows, per, c) => win('l', x, y, w, d, z0, z1, rows, per, c),
     winR: (x, y, w, d, z0, z1, rows, per, c) => win('r', x, y, w, d, z0, z1, rows, per, c),
     roof: (x, y, w, d, z, h, col) => { for (let k = 0; k < 3; k++) box(x, y + d * k / 6, w, d * (1 - k / 3), z + h * k / 3, h / 3, col, hexShade(col, 1.15 - k * 0.05)); },
-    car: (x, y, c) => { box(x, y, 0.22, 0.12, 0.2, 3, c, hexShade(c, 1.2)); box(x + 0.04, y + 0.01, 0.12, 0.1, 3.2, 2.5, c, '#9cc2de'); },
+    car: (x, y, c) => { item(x, y, 0.22, 0.12, 0.2, 5.7, () => { rawBox(x, y, 0.22, 0.12, 0.2, 3, c, hexShade(c, 1.2)); rawBox(x + 0.04, y + 0.01, 0.12, 0.1, 3.2, 2.5, c, '#9cc2de'); }); },
     lines: (x, y, w, n) => { for (let i = 0; i <= n; i++) ground(x + i * w / n, y, 0.02, 0.35, '#e8e8e0'); },
-    flag: (x, y, z, c) => { const p = P(x, y, z), s = Math.max(0.4, g === ctx ? 1 : 0.6); g.fillStyle = '#5a5a5a'; g.fillRect(p.x, p.y - 28 * s, 2 * s, 28 * s); poly([{ x: p.x + 2 * s, y: p.y - 28 * s }, { x: p.x + 16 * s, y: p.y - 24 * s }, { x: p.x + 2 * s, y: p.y - 19 * s }], c); },
-    pad: (x, y, z) => { const p = P(x, y, z); g.strokeStyle = '#ffd84a'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(p.x, p.y, 12, 6, 0, 0, Math.PI * 2); g.stroke(); },
+    flag: (x, y, z, c) => { item(x, y, 0.01, 0.01, z, z + 28, () => { const p = P(x, y, z), s = Math.max(0.4, S); g.fillStyle = '#5a5a5a'; g.fillRect(p.x, p.y - 28 * s, 2 * s, 28 * s); poly([{ x: p.x + 2 * s, y: p.y - 28 * s }, { x: p.x + 16 * s, y: p.y - 24 * s }, { x: p.x + 2 * s, y: p.y - 19 * s }], c); }); },
+    pad: (x, y, z) => { item(x, y, 0.01, 0.01, z, z + 1, () => { const p = P(x, y, z); g.strokeStyle = '#ffd84a'; g.lineWidth = 1.5 * S; g.beginPath(); g.ellipse(p.x, p.y, 12 * S, 6 * S, 0, 0, Math.PI * 2); g.stroke(); }); },
   };
 }
 const GRAVEL = '#b8a888', ASPH = '#5a5a5e', LAWN = '#5a8a3a', SIGN = '#2a5a9a';
@@ -270,10 +292,10 @@ function propPicUrl(kind, step, W = 150, H = 120) {
   const k = kind + step + '|' + W; if (propPicCache[k]) return propPicCache[k];
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   g.fillStyle = '#1e3326'; g.fillRect(0, 0, W, H);
-  const len = kind === 'hq' ? 2 : 1, tall = [0, 30, 40, 22, 36, 40, 54, 66, 94, 120, 172, 240][kind === 'hq' ? step : 0] || 96, s = Math.min(1, (H - 20) / (len * 16 + 16 + tall), (W - 10) / ((len + 1) * 32));
-  const ox = W / 2 - (len - 1) * 16 * s, oy = H - 12 - (len + 1) * 8 * s;
+  const len = kind === 'hq' ? 2 : 1, tall = (kind === 'hq' ? [29, 44, 32, 43, 46, 90, 106, 135, 158, 206, 236] : [26, 30, 43, 86, 104])[step - 1], s = Math.min(1.25, (H - 12) / (len * 16 + 16 + tall), (W - 10) / ((len + 1) * 32));
+  const ox = W / 2 - (len - 1) * 16 * s, oy = H - 6 - (len + 1) * 16 * s;
   const proj = (x, y, z) => ({ x: ox + (x - y) * 32 * s, y: oy + (x + y) * 16 * s - z * s });
-  stepsOf(kind)[step - 1].d(painter(proj, n => n, (x, y) => [x, y], g));
+  const t = painter(proj, n => n, (x, y) => [x, y], g); stepsOf(kind)[step - 1].d(t); t.done();
   return (propPicCache[k] = cv.toDataURL());
 }
 // on the map
@@ -288,7 +310,14 @@ function propLayout(p) {
   if (p.kind === 'hq') mx = sides.length > 0 && sides.every(r => r.ti === 0); // the road is by the first tile: put the parking there
   else { const r = sides.find(q => q.dx === 1) || sides.find(q => q.dx === -1) || sides.find(q => q.dy === 1) || sides.find(q => q.dy === -1); if (r) { swap = r.dx === 0; mx = (r.dx || r.dy) < 0; } }
   const toW = (x, y) => { const a = mx ? len - x : x; return swap ? [p.x + y, p.y + a] : [p.x + a, p.y + y]; };
-  return { sides, toW, len };
+  return { sides, toW, len, way: (swap ? 's' : '') + (mx ? 'm' : '') };
+}
+// the building as a sprite in the same pixels as the houses round it (cx, cy: its middle on the map)
+function propSprite(kind, step, L, cx, cy) {
+  return sprite('prop' + kind + step + L.way + ROT, 170, 370, 325, g => {
+    const proj = (x, y, z) => { const [u, v] = rotVec(x - cx, y - cy); return { x: (u - v) * TW / 2, y: (u + v) * TH / 2 - z }; };
+    const t = painter(proj, n => rotVec(n[0], n[1]), L.toW, g); stepsOf(kind)[step - 1].d(t); t.done();
+  });
 }
 function drawDriveways(p, sides) {
   ctx.fillStyle = PAVE[p.kind][propStep(p) - 1];
@@ -305,7 +334,7 @@ function pushProp(D, vis) {
   const len = p.kind === 'hq' ? 2 : 1, cx = p.x + (p.horiz ? len / 2 : 0.5), cy = p.y + (p.horiz ? 0.5 : len / 2), c = iso(cx, cy); if (!vis(c)) return;
   const L = propLayout(p);
   D.push({ d: depth(cx, cy) - 0.6, fn: () => drawDriveways(p, L.sides) }); // under the building and the cars on the road
-  D.push({ d: depth(cx, cy) + 0.3, fn: () => stepsOf(p.kind)[propStep(p) - 1].d(painter((x, y, z) => iso(x, y, z), n => rotVec(n[0], n[1]), L.toW, ctx)) });
+  D.push({ d: depth(cx, cy) + 0.3, s: propSprite(p.kind, propStep(p), L, cx, cy), p: c });
 }
 let placing = null; // { kind, horiz, tiles, ok, why }
 function placeTiles(kind, x, y, horiz) { return kind === 'hq' ? [[x, y], horiz ? [x + 1, y] : [x, y + 1]] : [[x, y]]; }

@@ -19,6 +19,9 @@ const wcCargos = c => WC_OF[c] ? WCLASS[WC_OF[c]].cargos : [c];
 const wcRep = c => WC_OF[c] ? WCLASS[WC_OF[c]].cargos[0] : c; // the goods that stand for the whole type in lists
 const wcReps = list => [...new Set(list.map(wcRep))];
 const wcLabel = (c, road) => { const k = WC_OF[c]; if (!k) return CARGO[c].i + ' ' + CARGO[c].n; const W = WCLASS[k]; return W.i + ' ' + (road ? W.r : W.n) + ' – ' + W.cargos.map(q => CARGO[q].i).join(''); };
+// every kind of goods a vehicle can carry, whatever it has on board right now (a rival's trucks keep to one)
+const wcOfVeh = v => { const T = VT[v.type], l = [...new Set((v.mix || [v.cargo]).flatMap(c => v.own ? [c] : wcCargos(c)))]; return T && T.cargos ? l.filter(c => T.cargos.includes(c)) : l; };
+const wcCan = (v, c) => (v.mix ? v.mix.includes(c) : v.cargo === c) || wcOfVeh(v).includes(c);
 const wcSame = (a, b) => wcRep(a) === wcRep(b);
 
 // the best goods of the type to take here: wanted somewhere else on the route, the most waiting first

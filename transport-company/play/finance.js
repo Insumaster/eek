@@ -95,6 +95,7 @@ function renderFinance() {
       <tr><td>Income</td><td class="pos">${fmt(G.incomeYear)}</td><td class="pos">${fmt(G.lastIncome)}</td></tr>
       <tr><td>Costs</td><td class="neg">${fmt(G.costYear)}</td><td class="neg">${fmt(G.lastCost)}</td></tr>
       <tr class="sum"><td>Result</td><td>${money(resNow)}</td><td>${money(resLast)}</td></tr></table></div>`;
+    h += levyBox();
     const K = finKinds();
     h += `<div class="box"><h4>💼 Where the money comes from</h4>${K.length ? `<table class="fintab"><tr><th></th><th>This year</th><th>Last year</th></tr>
       ${K.map(r => `<tr><td>${r.i} ${r.n} <span class="mut">(${r.c})</span></td>${r.now === null ? `<td colspan="2" class="mut">about ${money(r.year, true)} a year</td>` : `<td>${money(r.now)}</td><td>${money(r.last)}</td>`}</tr>`).join('')}</table>
@@ -130,7 +131,8 @@ function yearPage(y) {
     ${full ? `<tr><td class="mut">· running vehicles</td><td class="mut">${fmt(r.run)}</td></tr>
     <tr><td class="mut">· 🔧 repairs</td><td class="mut">${fmt(r.rep)}</td></tr>
     <tr><td class="mut">· 🏦 loan interest</td><td class="mut">${fmt(r.int)}</td></tr>
-    <tr><td class="mut">· building and buying</td><td class="mut">${fmt(Math.max(0, r.cost - r.run - r.rep - r.int))}</td></tr>` : ''}
+    ${r.tax ? `<tr><td class="mut">· 🏛️ ${t('Tax')}</td><td class="mut">${fmt(r.tax)}</td></tr>` : ''}${r.upk ? `<tr><td class="mut">· 🛤️ ${t('Upkeep and fees')}</td><td class="mut">${fmt(r.upk)}</td></tr>` : ''}
+    <tr><td class="mut">· building and buying</td><td class="mut">${fmt(Math.max(0, r.cost - r.run - r.rep - r.int - (r.tax || 0) - (r.upk || 0)))}</td></tr>` : ''}
     <tr class="sum"><td>Result</td><td>${money(res)}</td></tr></table></div>`;
   if (!full) return h + '<div class="box"><p class="mut">More about each year (vehicles, cargo, the best vehicle) is kept from alpha 0.09 on.</p></div>';
   const K = KIND_ROWS.filter(([k]) => r.cnt[k]);

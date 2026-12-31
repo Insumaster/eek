@@ -225,7 +225,7 @@ openLine = function (L) {
       html: `<h3>${LINE.ship.i} ${esc(L.name)}</h3>${linePic('ship', m)}
       <div class="row"><b>${esc(a ? a.name : '?')} ⇄ ${esc(b ? b.name : '?')}</b>${way ? `<br>${t('{n} tiles · {d} days each way', { n: way.length, d: days })}` : ''}${R ? `<br><span class="muted">🔀 ${t('Changes at the next harbour')}</span>` : ''}</div>
       ${way ? slowNote(way, shipBig(L)) : ''}<div class="row"><b>${t('Cargo')}:</b> ${CARGO[cargo].i} ${t(CARGO[cargo].n)} · ${t('up to {n}', { n: lineCap(L) })}</div>
-      <div class="row"><b>${t('Status')}:</b> ${lineStatus(L)}</div>
+      <div class="row"><b>${t('Status')}:</b> ${lineStatus(L)}</div>${lineAboard(L)}
       ${boatTroubles(L).map(s => `<div class="row neg">${s}</div>`).join('')}
       <div class="row">${t('Profit this year')}: <b class="${L.profitThis >= 0 ? 'pos' : 'neg'}">${fmt(L.profitThis)}</b> · ${t('last year')}: <b class="${L.profitLast >= 0 ? 'pos' : 'neg'}">${fmt(L.profitLast)}</b></div>
       <div class="row muted">${M.n} · ${t('Running cost')}: ${fmt(Math.round(lineRun(L)))}/${t('yr')}</div>

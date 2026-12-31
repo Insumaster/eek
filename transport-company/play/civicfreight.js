@@ -9,6 +9,15 @@ const CIVIC_TAKES = { shops: ['apple', 'mat', 'spannmal'], store: ['varor', 'mat
 const CIVIC_MONTH = { shops: 150, store: 250 }; // units a month at full pay
 const CIVIC_STOP_NAME = { shops: ' Market', store: ' Department Store' };
 
+// can the truck being given stops bring something here? Its body carries several kinds of goods (a fridge body: apples, food, meat …)
+const civicPickFits = c => wcCargos(pick.cargo).some(q => CIVIC_TAKES[c].includes(q) && (!VT[pick.type] || VT[pick.type].cargos.includes(q)));
+
+// the wrong body: say which one it has and which ones fit
+function civicBodyNote(c) {
+  const now = wclassOf(pick.cargo), fit = [...new Set(CIVIC_TAKES[c].map(wclassOf).filter(Boolean))]; if (!now || !fit.length) return '';
+  return `<br><span>This truck has: ${WCLASS[now].r}</span><br><span>Choose one of these bodies: ${fit.map(k => WCLASS[k].r).join(', ')}</span>`;
+}
+
 // the civic building on tile i, if trucks can bring something to it: { t, c }
 function civicFreightAt(i) {
   const o = occ[i]; if (!o || o.k !== 'h') return null;
@@ -26,7 +35,7 @@ function civicCurb(i) {
 function civicPickStop(x, y) {
   if (!pick || !pick.depot || pick.depot.net !== 'road') return null;
   const f = civicFreightAt(idx(x, y)); if (!f) return null;
-  if (!CIVIC_TAKES[f.c].includes(pick.cargo)) { toast(`${CIVIC[f.c].i} The ${CIVIC[f.c].n.toLowerCase()} takes ${CIVIC_TAKES[f.c].map(c => CARGO[c].i + ' ' + CARGO[c].n.toLowerCase()).join(', ')}`, 3500); return { bad: true }; }
+  if (!civicPickFits(f.c)) { toast(`${CIVIC[f.c].i} The ${CIVIC[f.c].n.toLowerCase()} takes ${CIVIC_TAKES[f.c].map(c => CARGO[c].i + ' ' + CARGO[c].n.toLowerCase()).join(', ')}${civicBodyNote(f.c)}`, 5000); return { bad: true }; }
   let st = civicStopOf(f.t, f.c); if (st) return st;
   const j = civicCurb(f.i); if (j < 0) { toast(`${CIVIC[f.c].i} There is no free road outside the ${CIVIC[f.c].n.toLowerCase()}`, 3500); return { bad: true }; }
   st = { id: G.nextId++, name: f.t.name + CIVIC_STOP_NAME[f.c], x: j % N, y: (j / N) | 0, net: 'road', kind: 'goods', civic: { t: f.t.id, c: f.c, i: f.i }, cargo: {}, houses: 0, inds: [], towns: [], lastVisit: -999, want: new Set() };
@@ -62,7 +71,7 @@ growTown = function (t) { const r = civicGrow(t); if (r && civicSupplied(t) && M
 function civicPickDraw(a) {
   if (!pick || !pick.depot || pick.depot.net !== 'road') return;
   for (const t of G.towns) for (const k in (t.civic || {})) {
-    const c = t.civic[k]; if (!CIVIC_TAKES[c] || !CIVIC_TAKES[c].includes(pick.cargo)) continue;
+    const c = t.civic[k]; if (!CIVIC_TAKES[c] || !civicPickFits(c)) continue;
     const i = +k; quadPath(i % N, (i / N) | 0, i % N + 1, ((i / N) | 0) + 1); ctx.strokeStyle = `rgba(255,220,80,${a})`; ctx.stroke();
   }
 }

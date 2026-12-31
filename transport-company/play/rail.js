@@ -187,8 +187,43 @@ function blockSeq(u, from, max) {
 // 🔓 Trains that wait for each other for ever (each one holds what the other needs) – a lock. When every train
 // in the way of this one has stood at a red light for a long time too, the one that has waited longest squeezes
 // past, so the line never stays stuck. Normal waiting (a train ahead that is still moving) is not touched.
-const LOCK_DAYS = 20;
+// Where the trains wait for each other in a ring, and none of them for a train that is moving or loading, nothing
+// can ever change: then it takes only a few days.
+const LOCK_DAYS = 20, RING_DAYS = 3;
+function waitsFor(v) { // the trains that keep this one at its red light
+  const s = sections(), k = v.pi, want = [], tiles = new Set(); if (!v.pts) return [];
+  let j = k; while (j < v.pts.length && isSignal(v.pts[j][2])) j++;
+  for (; j < v.pts.length; j++) {
+    const t = v.pts[j][2], sec = s[t]; if (sec < 0) continue;
+    if (!want.includes(sec)) want.push(sec);
+    if (!secJ[sec]) break;
+    tiles.add(t);
+    const q = squareAt(t), p = j > 0 ? v.pts[j - 1][2] : -1; // a train that changes track takes the whole square
+    if (q && p >= 0 && squareAt(p) === q && dirBetween(p, t) % 2 !== q.go % 2) for (const x of [q.a1, q.a2, q.b1, q.b2]) tiles.add(x);
+  }
+  const plain = want.length && !secJ[want[want.length - 1]] ? want[want.length - 1] : -1;
+  return G.vehicles.filter(u => {
+    if (u === v || u.type !== 'tag' || u.state === 'depot') return false;
+    if (plain >= 0 && (trainSecs(u).includes(plain) || resList(u).includes(plain) || (u.lastT >= 0 && s[u.lastT] === plain))) return true;
+    for (const t of trainTiles(u)) if (tiles.has(t)) return true;
+    if (tiles.has(u.lastT)) return true;
+    if (u.resT && u.resTpts === u.pts) for (const t of u.resT) if (tiles.has(t)) return true;
+    return singleTrackMeet(v, k, want, [u]) || headOnYield(v, k, want, [u]);
+  });
+}
+const ringLook = new WeakMap();
+function ringLock(v) {
+  if (v.redSince == null || G.day - v.redSince < RING_DAYS || G.day - orElse(ringLook.get(v), -9) < 0.5) return false;
+  ringLook.set(v, G.day);
+  const next = new Map(), q = [v];
+  while (q.length) { const u = q.pop(); if (next.has(u)) continue; if (u.redSince == null || u.broken > G.day) return false; const w = waitsFor(u); if (!w.length) return false; next.set(u, w); q.push(...w); }
+  const reaches = u => { const seen = new Set(), z = [u]; while (z.length) for (const w of next.get(z.pop())) { if (w === v) return true; if (!seen.has(w)) { seen.add(w); z.push(w); } } return false; };
+  if (!reaches(v)) return false; // it only stands behind the ring
+  for (const u of next.keys()) if (u !== v && (u.redSince < v.redSince || (u.redSince === v.redSince && u.id < v.id)) && reaches(u)) return false; // the one that has waited longest goes
+  return true;
+}
 function deadlockGo(v, k) {
+  if (ringLock(v)) return squeezePast(v);
   if (v.redSince == null || G.day - v.redSince < LOCK_DAYS) return false;
   const s = sections(), want = new Set(), tiles = new Set();
   let j = k; while (j < v.pts.length && isSignal(v.pts[j][2])) j++;
@@ -197,20 +232,29 @@ function deadlockGo(v, k) {
   if (!blockers.length) return false;
   if (!blockers.every(u => u.redSince != null && G.day - u.redSince >= LOCK_DAYS)) return false; // someone ahead is still moving: just wait
   if (blockers.some(u => u.redSince < v.redSince || (u.redSince === v.redSince && u.id < v.id))) return false; // the one that has waited longest goes first
+  return squeezePast(v);
+}
+function squeezePast(v) {
   v.redSince = null; v.resSec = null; v.resT = null;
-  if (!v.lockNote) { v.lockNote = true; toast(`🔓 ${esc(v.name)} and other trains were waiting for each other – ${esc(v.name)} squeezes past. Tip: give trains room – a signal at least a train length after an X-over or switch.`, 7000); }
+  if (!v.lockNote) { v.lockNote = true; toast(`🔓 ${esc(v.name)} and other trains were waiting for each other – ${esc(v.name)} squeezes past. Tip: give trains room – a signal at least a train length after an X-over or switch.`, 7000, [vehGo(v)]); }
   return true;
 }
-function headOnYield(v, k, want) {
+// A train that has waited more than FAIR_DAYS goes before one that is still on its way, as long as that one has
+// not reached the track they share: otherwise trains far away could keep it waiting for months.
+const FAIR_DAYS = 10;
+const waitedLong = u => u.redAt != null && u.redSince != null && G.day - u.redSince > FAIR_DAYS;
+function headOnYield(v, k, want, list) {
   const s = sections(), X = new Set(want.filter(b => !secJ[b])); if (!X.size) return false;
   const mine = blockSeq(v, k, 12); let li = -1; mine.forEach((b, i) => { if (X.has(b)) li = i; });
   const after = new Set(mine.slice(li + 1)); if (!after.size) return false;
-  for (const u of G.vehicles) {
+  for (const u of list || G.vehicles) {
     if (u === v || u.type !== 'tag' || u.state === 'depot' || !u.pts) continue;
     const seq = [...new Set([...trainTiles(u)].map(t => s[t]).filter(b => b >= 0))].concat(blockSeq(u, u.pi || 0, 12));
     const xi = seq.findIndex(b => X.has(b)); if (xi <= 0) continue;
     if (!seq.slice(0, xi).some(b => after.has(b))) continue;
-    const uWaits = u.redAt != null, iWait = v.redAt != null;
+    const uWaits = u.redAt != null, iWait = v.redAt != null, uL = waitedLong(u), vL = waitedLong(v);
+    if (uL && !vL) return true;
+    if (vL && !uL && !trainSecs(u).concat(resList(u), u.lastT >= 0 ? [s[u.lastT]] : []).some(b => b >= 0 && !secJ[b] && after.has(b))) continue;
     if (!uWaits || (iWait && (orElse(u.redSince, 1e9) < orElse(v.redSince, 1e9) || (u.redSince === v.redSince && u.id < v.id)))) return true; // the one that has waited longest goes first
   }
   return false;
@@ -218,7 +262,7 @@ function headOnYield(v, k, want) {
 // Single track: the blocks after the ones a train wants, up to the next switch (where trains can pass).
 // If a train in them comes the other way – or stands at a station there and will turn back – the two would
 // meet between signals with no way past, so this train waits where it is.
-function singleTrackMeet(v, k, want) {
+function singleTrackMeet(v, k, want, list) {
   const s = sections(), ahead = new Set(), W = new Set(want); let last = -2;
   for (let j = k; j < v.pts.length && ahead.size < 8; j++) {
     const sec = s[v.pts[j][2]]; if (sec < 0 || sec === last) continue; last = sec;
@@ -227,7 +271,7 @@ function singleTrackMeet(v, k, want) {
     ahead.add(sec);
   }
   if (!ahead.size) return false;
-  for (const u of G.vehicles) {
+  for (const u of list || G.vehicles) {
     if (u === v || u.type !== 'tag' || u.state === 'depot') continue;
     const mine = new Set(resList(u)); for (const t of trainTiles(u)) if (s[t] >= 0) mine.add(s[t]);
     if (u.lastT >= 0 && s[u.lastT] >= 0) mine.add(s[u.lastT]);
@@ -656,8 +700,8 @@ function tileTakenByOther(i, v) {
 // new ones every time – on a 128 x 128 map that saves a lot of work.
 const RR_POOL = []; let rrDepth = 0;
 function rrBuf() {
-  let b = RR_POOL[rrDepth]; if (!b) b = RR_POOL[rrDepth] = { seen: new Uint32Array(N * N * 4), prev: new Int32Array(N * N * 4), dist: new Uint32Array(N * N * 4), stamp: 0 };
-  rrDepth++; b.stamp++; if (b.stamp > 4e9) { b.seen.fill(0); b.stamp = 1; }
+  let b = RR_POOL[rrDepth]; if (!b) b = RR_POOL[rrDepth] = { seen: new Uint32Array(N * N * 4), prev: new Int32Array(N * N * 4), dist: new Uint32Array(N * N * 4), hop: new Uint32Array(N * N * 4), via: new Int32Array(N * N * 4), stamp: 0 };
+  rrDepth++; b.stamp++; if (b.stamp > 4e9) { b.seen.fill(0); b.hop.fill(0); b.stamp = 1; }
   return b;
 }
 // Keep right on double track: a train going the "wrong" way along one of two side-by-side tracks (the left one,
@@ -673,8 +717,12 @@ function wrongWay(n, e) {
 // Search over (tile, heading), cheapest first (each tile costs 1, more on the left track). Returns the tiles to
 // drive through, ending at the far end of a platform. With next (the stop after st) the train picks a platform
 // it can leave towards next – going on, or turned round.
+// In a switch or X-over a train changes track and goes on the same way. It never turns back inside it (it used
+// to, and came back through the station it had just left: two trains doing that from either side locked each
+// other). It turns round at the platform instead. Only when there is no other way at all is HAIRPIN set.
+let HAIRPIN = false;
 function railRoute(start, hd, st, needFree, self, strict, next, avoid) {
-  const set = stationTileSet(st), buf = rrBuf(), seen = buf.seen, stamp = buf.stamp, prev = buf.prev, dist = buf.dist;
+  const set = stationTileSet(st), buf = rrBuf(), hop = buf.hop, via = buf.via, seen = buf.seen, stamp = buf.stamp, prev = buf.prev, dist = buf.dist;
   const goal = (t, d) => set.has(t) && !(set.has(stepT(t, d)) && linked(t, d));
   const busy = needFree || strict ? busySections(self) : null, sec = busy || avoid ? sections() : null;
   const free = t => !needFree || !(sec[t] >= 0 ? busy.has(sec[t]) : tileTakenByOther(t, self));
@@ -690,17 +738,25 @@ function railRoute(start, hd, st, needFree, self, strict, next, avoid) {
       const s = B[h]; if (dist[s] !== c) continue; // found again later at a lower cost
       const t = s >> 2, d = s & 3;
       if (s !== s0 && goal(t, d) && free(t)) {
-        const path = []; for (let q = s; q !== s0; q = prev[q]) path.push(q >> 2); path.reverse();
+        const path = []; for (let q = s; q !== s0; q = prev[q]) { path.push(q >> 2); if (hop[q] === stamp) path.push(via[q]); } path.reverse();
         if (!look || canLeave(t, d, set, look, self)) { path.leaves = true; rrDepth--; return path; }
         if (!spare) spare = path; // this platform is a dead end for the next stop; keep looking for a better one
       }
       for (let e = 0; e < 4; e++) {
         if (e === oppD(d) || !hasSeg(G.rail[t], oppD(d), e)) continue;
         const n = stepT(t, e); if (n < 0 || !touches(G.rail[n], oppD(e)) || blocked(n) || (needW && !wired(n))) continue;
+        const q = !HAIRPIN && e !== d ? squareAt(t) : null;
+        if (q && squareAt(n) === q && d % 2 === q.go % 2) { // over to the other track of the square, and on the same way
+          if (!hasSeg(G.rail[n], oppD(e), d)) continue;
+          const m = stepT(n, d); if (m < 0 || !touches(G.rail[m], oppD(d)) || blocked(m) || (needW && !wired(m))) continue;
+          const w2 = wrongWay(m, d); if (w2 && noWrong) continue;
+          const ms = m * 4 + d, md = c + 2 + (w2 ? WRONG_WAY : 0); if (seen[ms] === stamp && dist[ms] <= md) continue;
+          seen[ms] = stamp; dist[ms] = md; prev[ms] = s; hop[ms] = stamp; via[ms] = n; (bk[md] || (bk[md] = [])).push(ms); continue;
+        }
         const ww = wrongWay(n, e); if (ww && noWrong) continue;
         const ns = n * 4 + e, nd = c + 1 + (ww ? WRONG_WAY : 0);
         if (seen[ns] === stamp && dist[ns] <= nd) continue;
-        seen[ns] = stamp; dist[ns] = nd; prev[ns] = s; (bk[nd] || (bk[nd] = [])).push(ns);
+        seen[ns] = stamp; hop[ns] = 0; dist[ns] = nd; prev[ns] = s; (bk[nd] || (bk[nd] = [])).push(ns);
       }
     }
   }
@@ -779,6 +835,7 @@ function trainPath(v, tgt, strict) {
     p = find(h2);
   }
   if (!p && v.trail.length > 2) { const sp = shuntPath(v, tgt, nx); if (sp) { v.shunt = true; v.status = 'Shunting to turn round'; return sp; } }
+  if (!p) { HAIRPIN = true; try { p = find(v.lastT >= 0 ? v.lastT : here); } finally { HAIRPIN = false; } } // no other way: turn in a switch after all
   return p;
 }
 
@@ -813,10 +870,17 @@ function drawSignal(px, py, red, back) {
 }
 
 // ---------- level crossings: barriers come down and lights flash when a train is near ----------
+// A train that has stood still for a day – at a station, at a red signal – only shuts the crossings it stands on:
+// otherwise trams, buses and trucks could wait there for months.
+const crossStill = new WeakMap();
+function crossStands(u) {
+  const c = crossStill.get(u); if (!c || c.x !== u.px || c.y !== u.py || c.d > G.day) { crossStill.set(u, { x: u.px, y: u.py, d: G.day }); return false; }
+  return G.day - c.d > 1;
+}
 function closedCrossings() {
   const out = new Set(), near = new Set();
   // barriers close when a train is within two tiles, so cars already on the crossing get off in time
-  for (const u of G.vehicles) if (u.type === 'tag') for (const t of trainTiles(u)) { near.add(t); for (let d = 0; d < 4; d++) { const n = stepT(t, d); if (n >= 0) { near.add(n); const n2 = stepT(n, d); if (n2 >= 0) near.add(n2); } } }
+  for (const u of G.vehicles) if (u.type === 'tag') for (const t of trainTiles(u)) { near.add(t); if (crossStands(u)) continue; for (let d = 0; d < 4; d++) { const n = stepT(t, d); if (n >= 0) { near.add(n); const n2 = stepT(n, d); if (n2 >= 0) near.add(n2); } } }
   for (const t of near) if (G.road[t] && G.rail[t] && !(G.bridges && G.bridges.length && bridgeAt(t))) out.add(t); // under a bridge nobody waits
   return out;
 }

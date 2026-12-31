@@ -270,7 +270,7 @@ function metroTrainTick(q, dt) {
     const st = metroSt(L.stops[q.dest]); q.at = q.dest; q.state = 'load'; q.timer = 0.8; st.lastVisit = G.day;
     if (q.load > 0) {
       const a = metroSt(q.loadFrom), dist = a ? metroDist(a, st) : 5, tf = Math.max(0.25, Math.min(1, 1 - (G.day - q.loadDay - dist / 4 - 4) / 120)), pay = q.load * dist * CARGO.pass.rate * tf;
-      G.money += pay; G.incomeYear += pay; q.profitThis += pay; const Y = yrData(); Y.del.pass = (Y.del.pass || 0) + q.load; fx(st.x, st.y, '+' + fmt(pay)); q.load = 0;
+      G.money += pay; G.incomeYear += pay; q.profitThis += pay; levyFare('metro', pay); const Y = yrData(); Y.del.pass = (Y.del.pass || 0) + q.load; fx(st.x, st.y, '+' + fmt(pay)); q.load = 0;
     }
     return;
   }

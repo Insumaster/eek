@@ -57,7 +57,7 @@ const tipsOn = () => { try { return localStorage.getItem('ptc-tips') !== 'off'; 
 function tipsSet(on) { try { localStorage.setItem('ptc-tips', on ? 'on' : 'off'); } catch (e) { } }
 let tipMute = false;
 const tipToast = toast;
-toast = function (msg, ms) { if (tipMute) return; return tipToast(msg, ms); };
+toast = function (msg, ms, go) { if (tipMute) return; return tipToast(msg, ms, go); };
 const tipSelect = selectTool;
 selectTool = function (t) { tipMute = !tipsOn(); try { return tipSelect(t); } finally { tipMute = false; } };
 

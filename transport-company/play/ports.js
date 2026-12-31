@@ -142,7 +142,7 @@ function linesTick(dt) {
       if (L.t <= 0) {
         if (L.load > 0) {
           const pay = L.load * SEA_TILES * lineSteps(L) * CARGO[L.cargo].rate * T.pay * (lineModel(L).pay || 1);
-          G.money += pay; G.incomeYear += pay; L.profitThis += pay;
+          G.money += pay; G.incomeYear += pay; L.profitThis += pay; levyFare(T.i === '🚢' ? 'sea' : 'air', pay);
           { const Y = yrData(); Y.del[L.cargo] = (Y.del[L.cargo] || 0) + L.load; if (typeof goodsPay === 'function') goodsPay(L.cargo, pay); }
           if (L.cargo !== 'pass') { other.inbox = other.inbox || {}; other.inbox[L.cargo] = (other.inbox[L.cargo] || 0) + L.load; }
           other.mDel += L.load;
@@ -183,7 +183,7 @@ function openLine(L) {
       html: `<h3>${T.i} ${esc(L.name)}</h3>
       <div class="row"><b>Route:</b> ${esc(a ? a.name : '?')} <span class="muted">(${MAP_NAMES[L.a.m]})</span> ⇄ ${esc(b ? b.name : '?')} <span class="muted">(${MAP_NAMES[L.b.m]})</span></div>
       <div class="row"><b>Cargo:</b> ${CARGO[L.cargo].i} ${CARGO[L.cargo].n} · up to ${lineCap(L)} · ${lineDays(L)} days each way</div>
-      <div class="row"><b>Status:</b> ${lineStatus(L)}</div>
+      <div class="row"><b>Status:</b> ${lineStatus(L)}</div>${lineAboard(L)}
       <div class="row">Profit this year: <b class="${L.profitThis >= 0 ? 'pos' : 'neg'}">${fmt(L.profitThis)}</b> · last year: <b class="${L.profitLast >= 0 ? 'pos' : 'neg'}">${fmt(L.profitLast)}</b></div>
       <div class="row muted">${lineModel(L).n} · built ${lineModel(L).from}${lineModel(L).to < 9999 ? '–' + lineModel(L).to : ' and on'} · running cost ${fmt(Math.round(lineRun(L)))}/yr</div>
       ${typeof oldNote === 'function' ? oldNote(lineModel(L).to, L) : ''}

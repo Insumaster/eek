@@ -155,7 +155,7 @@ monthly = function () {
 const staffYearly = yearly;
 yearly = function () {
   const r = staffYearly();
-  if (staffLv('finance')) { const bad = G.vehicles.filter(v => !v.own && v.profitLast < 0).sort((a, b) => a.profitLast - b.profitLast).slice(0, 3); if (bad.length) toast(`📊 Your Finance Manager: ${bad.map(v => `${esc(v.name)} lost ${fmt(-Math.round(v.profitLast))}`).join(', ')} last year`, 7000); }
+  if (staffLv('finance')) { const bad = G.vehicles.filter(v => !v.own && v.profitLast < 0).sort((a, b) => a.profitLast - b.profitLast).slice(0, 3); if (bad.length) toast(`📊 Your Finance Manager: ${bad.map(v => `${esc(v.name)} lost ${fmt(-Math.round(v.profitLast))}`).join(', ')} last year`, 7000, bad.map(vehGo)); }
   return r;
 };
 // building costs less with a building manager

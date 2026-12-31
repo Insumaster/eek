@@ -51,7 +51,7 @@ function stRating(s) {
 }
 const distributeAI = distribute;
 distribute = function (ind, c, amt) {
-  const sts = G.stations.filter(s => s.inds.includes(ind.id) && s.want.has(c));
+  const sts = stsWanting(ind, c);
   if (!sts.some(s => s.own) || sts.every(s => s.own)) return distributeAI(ind, c, amt);
   ind.mProd += amt; ind.mTrans += amt;
   const w = sts.map(stRating), sum = w.reduce((a, b) => a + b, 0);
@@ -322,7 +322,7 @@ const rivalWeak = R => R.money < 30000 || (G.day - R.since > 360 && R.profitLast
 const buyPrice = R => Math.max(50000, rivalWorth(R) * (rivalWeak(R) ? 1 : 2));
 function servedBy(own) {
   let n = 0;
-  for (const d of G.inds) { const D = IND[d.type]; if (D.hub) continue; if (G.stations.some(st => !!st.own === own && st.inds.includes(d.id) && G.vehicles.some(v => !!v.own === own && v.orders.includes(st.id) && (prodsOf(D).includes(v.cargo) || D.acc.includes(v.cargo))))) n++; }
+  for (const d of G.inds) { const D = IND[d.type]; if (D.hub) continue; if (G.stations.some(st => !!st.own === own && st.inds.includes(d.id) && G.vehicles.some(v => !!v.own === own && v.orders.includes(st.id) && prodsOf(D).concat(D.acc).some(c => wcCan(v, c))))) n++; }
   return n;
 }
 function openCompanies() {

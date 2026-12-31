@@ -66,7 +66,7 @@ function finishRepair(v) {
 function dailyWear() {
   for (const v of G.vehicles) {
     if (v.own || v.state === 'depot' || v.goDepot || !isWorn(v)) continue; // the rival sees to its own trucks
-    if (!v.wornNote) { v.wornNote = true; toast(`🔧 ${esc(v.name)} is ${Math.floor(ageOf(v))} years old and needs a repair – tap it and 🔧 Repair`, 4500); }
+    if (!v.wornNote) { v.wornNote = true; toast(`🔧 ${esc(v.name)} is ${Math.floor(ageOf(v))} years old and needs a repair – tap it and 🔧 Repair`, 4500, [vehGo(v)]); }
     if (!(v.broken > G.day) && Math.random() < 1 / 90) { v.broken = G.day + 3; fx(v.px - 0.5, v.py - 0.5, '💥', '#ffb060'); }
   }
 }

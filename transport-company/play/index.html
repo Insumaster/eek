@@ -59,7 +59,7 @@ button:disabled{background:var(--panel);color:var(--muted)}
 #banner{position:fixed;top:calc(54px + env(safe-area-inset-top));left:8px;right:8px;display:none;gap:8px;align-items:center;background:var(--panel);border:3px solid var(--accent);padding:8px 10px;z-index:7;font-size:15px}
 #banner span{flex:1}
 #toast{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--panel);border:2px solid var(--accent);padding:8px 14px;z-index:40;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
-#toast.show{opacity:1}
+#toast.show{opacity:1}#toast.hasx{padding-right:46px;min-width:200px}#toast .tx{position:absolute;right:4px;top:4px;min-width:36px;min-height:36px;padding:0}#toast .tgo{margin-top:6px}#toast .tgo button{min-height:38px;padding:4px 10px;margin:3px}#toast.show button{pointer-events:auto}#toast:not(.show) button{pointer-events:none!important}
 /* full screens (start page, help, new game) */
 .screen{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:12px 16px 20px 16px;padding:12px max(16px, env(safe-area-inset-right)) max(20px, calc(12px + env(safe-area-inset-bottom))) max(16px, env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top));gap:6px;overflow:hidden}
 .screen.hide{display:none}
@@ -374,6 +374,11 @@ input.name:focus{background:var(--hi)}
 <script src="townlinks.js"></script>
 <script src="vehsprite.js"></script>
 <script src="store.js"></script>
+<script src="townlook.js"></script>
+<script src="climhouses.js"></script>
+<script src="hqlook.js"></script>
+<script src="linetap.js"></script>
+<script src="upkeep.js"></script>
 <script src="playtest.js"></script>
 <script src="web.js"></script>
 </body>

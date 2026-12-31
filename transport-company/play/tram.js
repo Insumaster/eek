@@ -103,7 +103,7 @@ bfs = function (s, t, net) {
 const tramClosed = closedCrossings;
 closedCrossings = function () {
   const out = tramClosed(); if (!G.tram || !G.tram.length) return out;
-  for (const u of G.vehicles) if (u.type === 'tag') for (const t of trainTiles(u)) for (const n of [t, ...[0, 1, 2, 3].map(d => stepT(t, d))]) if (n >= 0 && G.rail[n] && tramHas(n)) out.add(n);
+  for (const u of G.vehicles) if (u.type === 'tag') for (const t of trainTiles(u)) for (const n of crossStands(u) ? [t] : [t, ...[0, 1, 2, 3].map(d => stepT(t, d))]) if (n >= 0 && G.rail[n] && tramHas(n)) out.add(n);
   return out;
 };
 

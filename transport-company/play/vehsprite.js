@@ -26,7 +26,7 @@ function vsDraw(key, cx, cy, a, w, up, dn, k, draw) {
 }
 const vsCar = drawCar;
 drawCar = function (px, py, dir, c) {
-  vsDraw((c.van ? 'v' : 'c') + c.col, px, py, dir, 14, 14, 10, cam.z * dpr, a => vsCar(px, py, a, c));
+  vsDraw('c' + c.k + c.col, px, py, dir, 14, 14, 10, cam.z * dpr, a => vsCar(px, py, a, c));
 };
 const vsWagon = drawWagon;
 drawWagon = function (cx, cy, a, v, look, k) {

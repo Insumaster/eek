@@ -2,13 +2,15 @@
 // ===================== A low blue fence along the railway =====================
 // Track out in the open gets a low blue fence on each side, like the one round the airports: along straights,
 // round curves and along diagonal runs, so the fences meet without gaps. There is no fence between two tracks
-// side by side, at level crossings, stations, depots, tunnels, switches and crossings.
+// side by side, at level crossings, stations, depots, tunnels and crossings. A switch or crossover (X) between two
+// tracks side by side has it along its outer edges.
 const FENCE_OFF = 0.45, FENCE_H = 4;
 const railOrStop = (x, y) => { if (!inb(x, y)) return false; const n = idx(x, y); return !!G.rail[n] || !!(occ[n] && occ[n].k === 's'); };
 // The fence lines of one tile: each is a list of [x, y] points in tile space.
 function fenceLines(i) {
-  const m = G.rail[i]; if (!m || G.road[i] || occ[i] || segCount(m) !== 1) return null;
-  if (typeof squareAt === 'function' && squareAt(i)) return null; // part of a switch or crossover
+  const m = G.rail[i]; if (!m || G.road[i] || occ[i]) return null;
+  const sq = typeof squareAt === 'function' && squareAt(i); if (sq) return fenceSquare(i, sq, m);
+  if (segCount(m) !== 1) return null;
   const x = i % N, y = (i / N) | 0, out = [];
   if (isPlainStraight(m)) {
     const ew = m === SEG_EW;
@@ -38,6 +40,16 @@ function fenceLines(i) {
   if (!railOrStop(x + (cx === x ? -1 : 1), y + (cy === y ? -1 : 1))) out.push(arc(inner)); // the tight fence on the inside
   const ox = cx === x ? 1 : -1, oy = cy === y ? 1 : -1; // the two sides away from the corner
   if (!railOrStop(x + ox, y) && !railOrStop(x, y + oy) && !railOrStop(x + ox, y + oy)) out.push(arc(outer));
+  return out;
+}
+// A tile of a switch or crossover: a fence on the side away from the other track, unless a track or station is there.
+function fenceSquare(i, q, m) {
+  const x = i % N, y = (i / N) | 0, ew = q.a2 === q.a1 + 1 || q.a2 === q.a1 - 1, out = [];
+  for (const s of [-1, 1]) {
+    if (ew ? railOrStop(x, y + s) : railOrStop(x + s, y)) continue;
+    const d = DIRS.findIndex(e => ew ? e[1] === s : e[0] === s); if (SEGS.some((p, j) => (m >> j) & 1 && p.includes(d))) continue; // a track leaves on this side
+    out.push(ew ? [[x, y + 0.5 + s * FENCE_OFF], [x + 1, y + 0.5 + s * FENCE_OFF]] : [[x + 0.5 + s * FENCE_OFF, y], [x + 0.5 + s * FENCE_OFF, y + 1]]);
+  }
   return out;
 }
 function pushFences(D, vis) {

@@ -312,19 +312,19 @@ function civicDraw(g, c) {
     poly(g, [P(-0.04, -0.45), P(0.04, -0.45), P(0.04, 0.45), P(-0.04, 0.45)], '#c8b890');
     const [fx_, fy] = P(0, 0); g.fillStyle = '#c8c8c0'; g.beginPath(); g.ellipse(fx_, fy, 9, 4.5, 0, 0, 7); g.fill(); g.fillStyle = '#6ab0e0'; g.beginPath(); g.ellipse(fx_, fy - 1, 7, 3.2, 0, 0, 7); g.fill();
     g.fillStyle = '#e8f4ff'; g.fillRect(fx_ - 0.8, fy - 8, 1.6, 7);
-    for (const [a, b] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) { const [bx, by] = P(a, b); tree(g, bx, by, 0.6, false, '#3a7a30'); }
+    for (const [a, b] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) { const [bx, by] = P(a, b); yardTree(g, bx, by, 0.6); }
   }
 }
 function townSprite(x, y, t) {
   const i = idx(x, y), c = civicAt(t, i);
-  if (c) return sprite('civ_' + c, TW + 8, 150, 150 - TH / 2 - 4, g => civicDraw(g, c));
+  if (c) return sprite('civ_' + c + clim(), TW + 8, 150, 150 - TH / 2 - 4, g => civicDraw(g, c));
   const l = levelOf(t, i), v = (hash(x * 7, y * 3) * 8) | 0;
-  return sprite('lv' + l + '_' + v, TW + 8, 150, 150 - TH / 2 - 4, g => {
+  return sprite('lv' + l + '_' + v + (l === 1 ? clim() : ''), TW + 8, 150, 150 - TH / 2 - 4, g => {
     if (l === 5) return tTower(g, v);
     if (l === 4) { shadow(g, -0.4, -0.42, 0.4, 0.4, 0.3); tApartments(g, 0, -0.25, v); tApartments(g, 0, 0.23, v + 1); return; }
     const fn = l === 1 ? tCottage : l === 2 ? tFamily : tTownhouse;
     for (const [u, w] of QUARTERS) {
-      if (l === 1 && hash(v * 5 + u * 10, w * 10 + 3) < 0.15) { const [bx, by] = P(u, w); tree(g, bx, by, 0.45, hash(v, u * 9) < 0.4, '#3a7a30'); continue; } // a garden tree instead of a cottage
+      if (l === 1 && hash(v * 5 + u * 10, w * 10 + 3) < 0.15) { const [bx, by] = P(u, w); yardTree(g, bx, by, 0.45); continue; } // a garden tree instead of a cottage
       fn(g, u, w - 0.02, v * 4 + (u + 0.5) * 2 + (w + 0.5));
     }
   });

@@ -79,7 +79,7 @@ linesTick = function (dt) {
   for (const L of ys) A.splice(A.indexOf(L), 1);
   try { yardTick(dt); } finally { A.push(...ys); }
   for (const L of A) if (L.svcWant && L.state === 'load') startService(L);
-  for (const L of A) if (L.state === 'go' && svcDue(L) && !(L.broken > G.day) && Math.random() < dt / 120) { L.broken = G.day + 4; toast(`💨 ${esc(L.name)} broke down – it needs a 🛠️ service at a boat depot`, 3500); }
+  for (const L of A) if (L.state === 'go' && svcDue(L) && !(L.broken > G.day) && Math.random() < dt / 120) { L.broken = G.day + 4; toast(`💨 ${esc(L.name)} broke down – it needs a 🛠️ service at a boat depot`, 3500, [lineGo(L)]); }
   for (const L of ys) {
     L.t -= dt;
     if (L.t <= 0) { const side = L.svcHub || 'a', h = hubOf(L[side]); L.state = 'load'; L.at = side; L.t = LINE[L.kind].wait; delete L.yard; if (L.svcIn != null) { L.svc = G.day; delete L.svcIn; delete L.svcHub; } if (h) toast(`${LINE[L.kind].i} ${esc(L.name)} has arrived at ${esc(h.name)}`, 3000); }
@@ -231,7 +231,7 @@ linesTick = function (dt) {
     const cost = lineRun(L) * (typeof ageRunF === 'function' ? ageRunF(L) : 1) / 360 * dt;
     G.money -= cost; G.costYear += cost; L.profitThis -= cost; yrData().run += cost;
     if (L.state === 'go') { L.state = 'load'; L.t = LINE[L.kind].wait; } // back in the harbour it left: it does not sail over land
-    if (!L.noWayNote) { L.noWayNote = true; toast(`⚠️ ${esc(L.name)} cannot sail: there is no water all the way between ${esc(hubOf(L.a).name)} and ${esc(hubOf(L.b).name)}. Dig a ⛏️ canal, or sell it.`, 7000); }
+    if (!L.noWayNote) { L.noWayNote = true; toast(`⚠️ ${esc(L.name)} cannot sail: there is no water all the way between ${esc(hubOf(L.a).name)} and ${esc(hubOf(L.b).name)}. Dig a ⛏️ canal, or sell it.`, 7000, [lineGo(L)]); }
   }
   const keep = all.slice(); all.length = 0; all.push(...keep.filter(L => !stuck.includes(L)));
   try { return noWayTick(dt); } finally { all.length = 0; all.push(...keep); }
